@@ -1,0 +1,284 @@
+// math_float: basic float64 functions, including the square root the language lacks.
+//
+// Every function is pure: no effects, no allocation. Nothing here fails: an input with no answer
+// gives NaN, as IEEE 754 does. Comparisons and sign changes work on the bit pattern, so signed
+// zeros, NaN and subnormals are handled exactly. Constants are given as bit patterns because a
+// bare float literal defaults to float32.
+
+export pi/0;
+export tau/0;
+export e/0;
+export infinity/0;
+export neg_infinity/0;
+export nan/0;
+export is_nan/1;
+export is_finite/1;
+export is_infinite/1;
+export abs/1;
+export negate/1;
+export copysign/2;
+export min/2;
+export max/2;
+export clamp/3;
+export sqrt/1;
+export hypot/2;
+export lerp/3;
+
+// --- Constants ---
+
+// The float64 nearest to pi.
+fn pi() -> float64 { float64_of_bits(4614256656552045848) }
+
+// The float64 nearest to 2 * pi.
+fn tau() -> float64 { float64_of_bits(4618760256179416344) }
+
+// The float64 nearest to Euler's number.
+fn e() -> float64 { float64_of_bits(4613303445314885481) }
+
+// Positive infinity.
+fn infinity() -> float64 { float64_of_bits(9218868437227405312) }
+
+// Negative infinity.
+fn neg_infinity() -> float64 { float64_of_bits(0 - 4503599627370496) }
+
+// The quiet NaN with sign and payload zero.
+fn nan() -> float64 { float64_of_bits(9221120237041090560) }
+
+fn one() -> float64 { float64_of_bits(4607182418800017408) }
+
+// 2^600 and 2^-600, the scale factors of hypot.
+fn two_p600() -> float64 { float64_of_bits(7309342195222315008) }
+fn two_m600() -> float64 { float64_of_bits(1905022642377719808) }
+
+// --- Bit patterns ---
+
+// The bits of the magnitude: the pattern with its sign bit cleared.
+fn mag_bits(b: int64) -> int64 {
+    case b < 0 of {
+        true -> b + 9223372036854775807 + 1;
+        false -> b
+    }
+}
+
+// The pattern with its sign bit flipped.
+fn flip_bits(b: int64) -> int64 {
+    case b < 0 of {
+        true -> b + 9223372036854775807 + 1;
+        false -> b - 9223372036854775807 - 1
+    }
+}
+
+// An integer that orders as the (non-NaN) number does, with -0 just below +0.
+fn order_key(b: int64) -> int64 {
+    case b < 0 of {
+        true -> 0 - 2 - (b + 9223372036854775807);
+        false -> b
+    }
+}
+
+fn less(x: float64, y: float64) -> boolean {
+    order_key(float64_bits(x)) < order_key(float64_bits(y))
+}
+
+// --- Classification ---
+
+// true when x is a NaN of any sign or payload.
+fn is_nan(x: float64) -> boolean {
+    mag_bits(float64_bits(x)) > 9218868437227405312
+}
+
+// true when x is neither infinite nor NaN.
+fn is_finite(x: float64) -> boolean {
+    mag_bits(float64_bits(x)) < 9218868437227405312
+}
+
+// true when x is positive or negative infinity.
+fn is_infinite(x: float64) -> boolean {
+    mag_bits(float64_bits(x)) == 9218868437227405312
+}
+
+// --- Sign ---
+
+// x with its sign bit cleared.
+fn abs(x: float64) -> float64 {
+    float64_of_bits(mag_bits(float64_bits(x)))
+}
+
+// x with its sign bit flipped.
+fn negate(x: float64) -> float64 {
+    float64_of_bits(flip_bits(float64_bits(x)))
+}
+
+// The magnitude of x with the sign of y.
+fn copysign(x: float64, y: float64) -> float64 {
+    case float64_bits(y) < 0 of {
+        true -> negate(abs(x));
+        false -> abs(x)
+    }
+}
+
+// --- Order ---
+
+// The smaller of x and y. NaN if either is NaN; -0 is smaller than +0.
+fn min(x: float64, y: float64) -> float64 {
+    case is_nan(x) or is_nan(y) of {
+        true -> nan();
+        false -> case less(y, x) of {
+            true -> y;
+            false -> x
+        }
+    }
+}
+
+// The larger of x and y. NaN if either is NaN; +0 is larger than -0.
+fn max(x: float64, y: float64) -> float64 {
+    case is_nan(x) or is_nan(y) of {
+        true -> nan();
+        false -> case less(x, y) of {
+            true -> y;
+            false -> x
+        }
+    }
+}
+
+// x, limited to the range lo..hi. When lo > hi the result is lo. NaN if any argument is NaN.
+fn clamp(x: float64, lo: float64, hi: float64) -> float64 {
+    max(lo, min(x, hi))
+}
+
+// --- Square root ---
+
+fn is_odd(n: int64) -> boolean { (n % 2) != 0 }
+
+// Round half to even cannot tie here (a square root is never halfway between two float64s), so
+// the extra low bit of q, made sticky when a remainder is left, decides alone.
+fn sqrt_round(q: int64, rem: int64) -> int64 {
+    case (rem != 0) and is_odd(q) of {
+        true -> (q + 1) / 2;
+        false -> q / 2
+    }
+}
+
+// Digit by digit: q collects the 54 bits of the root (53 and a rounding bit), r is the bit being
+// tried, s is twice the root so far, and rem the scaled remainder. No value exceeds 2^56.
+fn sqrt_go(rem: int64, s: int64, q: int64, r: int64) -> int64 {
+    case r == 0 of {
+        true -> sqrt_round(q, rem);
+        false -> case s + r <= rem of {
+            true -> sqrt_go((rem - s - r) * 2, s + r + r, q + r, r / 2);
+            false -> sqrt_go(rem * 2, s, q, r / 2)
+        }
+    }
+}
+
+// The bits of the root of m * 2^(ex - 1075), with 2^52 <= m < 2^53. A factor of 2 moves into m when
+// that is needed to make the power of two even. sqrt_go returns the root's hidden bit too, which
+// adds 1 to the exponent field, so the field written here is one less.
+fn sqrt_bits(m: int64, ex: int64) -> int64 {
+    case is_odd(ex) of {
+        true -> sqrt_go(m * 2, 0, 0, 9007199254740992) + ((ex + 1021) / 2) * 4503599627370496;
+        false -> sqrt_go(m * 4, 0, 0, 9007199254740992) + ((ex + 1020) / 2) * 4503599627370496
+    }
+}
+
+// Shifts a subnormal mantissa up until its hidden bit is set.
+fn sqrt_norm(m: int64, ex: int64) -> int64 {
+    case m < 4503599627370496 of {
+        true -> sqrt_norm(m * 2, ex - 1);
+        false -> sqrt_bits(m, ex)
+    }
+}
+
+fn sqrt_positive(b: int64) -> float64 {
+    case b < 4503599627370496 of {
+        true -> float64_of_bits(sqrt_norm(b, 1));
+        false -> float64_of_bits(sqrt_bits((b % 4503599627370496) + 4503599627370496, b / 4503599627370496))
+    }
+}
+
+// The square root of x, correctly rounded for every input. sqrt(-0) is -0, the root of a negative
+// number is NaN, and sqrt(infinity) is infinity.
+fn sqrt(x: float64) -> float64 {
+    case mag_bits(float64_bits(x)) == 0 of {
+        true -> x;
+        false -> case is_nan(x) or (float64_bits(x) < 0) of {
+            true -> nan();
+            false -> case is_infinite(x) of {
+                true -> x;
+                false -> sqrt_positive(float64_bits(x))
+            }
+        }
+    }
+}
+
+// --- Hypotenuse ---
+
+fn root_sum(a: float64, b: float64) -> float64 {
+    sqrt(a * a + b * b)
+}
+
+// a and b are finite, positive or zero, with exponent fields ea >= eb.
+fn hypot_scaled(a: float64, b: float64, ea: int64, eb: int64) -> float64 {
+    case ea - eb >= 60 of {
+        true -> a;
+        false -> case ea >= 1523 of {
+            true -> two_p600() * root_sum(a * two_m600(), b * two_m600());
+            false -> case eb < 523 of {
+                true -> two_m600() * root_sum(a * two_p600(), b * two_p600());
+                false -> root_sum(a, b)
+            }
+        }
+    }
+}
+
+fn hypot_sorted(a: float64, b: float64) -> float64 {
+    case float64_bits(b) == 0 of {
+        true -> a;
+        false -> hypot_scaled(a, b, float64_bits(a) / 4503599627370496, float64_bits(b) / 4503599627370496)
+    }
+}
+
+// sqrt(x*x + y*y) without spurious overflow or underflow, within 2 ulp. Infinite if either is
+// infinite, even when the other is NaN; otherwise NaN if either is NaN.
+fn hypot(x: float64, y: float64) -> float64 {
+    case is_infinite(x) or is_infinite(y) of {
+        true -> infinity();
+        false -> case is_nan(x) or is_nan(y) of {
+            true -> nan();
+            false -> hypot_sorted(max(abs(x), abs(y)), min(abs(x), abs(y)))
+        }
+    }
+}
+
+// --- Interpolation ---
+
+// Same signs: a + t*(b - a) cannot overflow for t in 0..1. Near t = 1 rounding could pass b, so
+// the result is held on the right side of it.
+fn lerp_same_sign(a: float64, b: float64, t: float64) -> float64 {
+    case less(one(), t) == less(a, b) of {
+        true -> max(b, a + t * (b - a));
+        false -> min(b, a + t * (b - a))
+    }
+}
+
+fn lerp_inner(a: float64, b: float64, t: float64) -> float64 {
+    case (float64_bits(a) < 0) == (float64_bits(b) < 0) of {
+        true -> lerp_same_sign(a, b, t);
+        false -> t * b + (one() - t) * a
+    }
+}
+
+// The point a fraction t of the way from a to b: exactly a at t = 0 and exactly b at t = 1.
+// Values of t outside 0..1 extrapolate. NaN if any argument is NaN.
+fn lerp(a: float64, b: float64, t: float64) -> float64 {
+    case is_nan(a) or is_nan(b) or is_nan(t) of {
+        true -> nan();
+        false -> case (mag_bits(float64_bits(t)) == 0) or (float64_bits(a) == float64_bits(b)) of {
+            true -> a;
+            false -> case float64_bits(t) == 4607182418800017408 of {
+                true -> b;
+                false -> lerp_inner(a, b, t)
+            }
+        }
+    }
+}

@@ -1,0 +1,1615 @@
+// Tests for math_int: every export, its edge cases, the int64 extremes, and random cases
+// (fixed seed). The expected values were computed with Python's unbounded integers.
+// Each failing case prints FAIL and the call.
+
+use math_int;
+
+fn int64_min() -> int64 {
+    0 - 9223372036854775807 - 1
+}
+
+// A plain boolean result. Returns ok, after printing the name when it is false.
+fn check(name: string, ok: boolean) -> boolean {
+    case ok of {
+        true -> true;
+        false -> {
+            sequence proc[device_io]
+                _: atom <- print("FAIL ");
+                _: atom <- println(name)
+            produces
+                pure false
+            end
+        }
+    }
+}
+
+// A plain int64 result.
+fn equal(name: string, got: int64, want: int64) -> boolean {
+    check(name, got == want)
+}
+
+// An accepted result.
+fn gives(name: string, got: (boolean, int64), want: int64) -> boolean {
+    (ok: boolean, n: int64) <- got;
+    check(name, ok and (n == want))
+}
+
+// A refused result, which is exactly (false, 0).
+fn refuses(name: string, got: (boolean, int64)) -> boolean {
+    (ok: boolean, n: int64) <- got;
+    check(name, (not ok) and (n == 0))
+}
+
+fn test_min_1() -> boolean {
+    c1: boolean <- equal("min(INT64_MIN, INT64_MIN)", math_int@min(int64_min(), int64_min()), int64_min());
+    c2: boolean <- equal("min(INT64_MIN, -9223372036854775807)", math_int@min(int64_min(), 0 - 9223372036854775807), int64_min());
+    c3: boolean <- equal("min(INT64_MIN, -1)", math_int@min(int64_min(), 0 - 1), int64_min());
+    c4: boolean <- equal("min(INT64_MIN, 0)", math_int@min(int64_min(), 0), int64_min());
+    c5: boolean <- equal("min(INT64_MIN, 1)", math_int@min(int64_min(), 1), int64_min());
+    c6: boolean <- equal("min(INT64_MIN, INT64_MAX)", math_int@min(int64_min(), 9223372036854775807), int64_min());
+    c7: boolean <- equal("min(-9223372036854775807, INT64_MIN)", math_int@min(0 - 9223372036854775807, int64_min()), int64_min());
+    c8: boolean <- equal("min(-9223372036854775807, -9223372036854775807)", math_int@min(0 - 9223372036854775807, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c9: boolean <- equal("min(-9223372036854775807, -1)", math_int@min(0 - 9223372036854775807, 0 - 1), 0 - 9223372036854775807);
+    c10: boolean <- equal("min(-9223372036854775807, 0)", math_int@min(0 - 9223372036854775807, 0), 0 - 9223372036854775807);
+    c11: boolean <- equal("min(-9223372036854775807, 1)", math_int@min(0 - 9223372036854775807, 1), 0 - 9223372036854775807);
+    c12: boolean <- equal("min(-9223372036854775807, INT64_MAX)", math_int@min(0 - 9223372036854775807, 9223372036854775807), 0 - 9223372036854775807);
+    c13: boolean <- equal("min(-1, INT64_MIN)", math_int@min(0 - 1, int64_min()), int64_min());
+    c14: boolean <- equal("min(-1, -9223372036854775807)", math_int@min(0 - 1, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c15: boolean <- equal("min(-1, -1)", math_int@min(0 - 1, 0 - 1), 0 - 1);
+    c16: boolean <- equal("min(-1, 0)", math_int@min(0 - 1, 0), 0 - 1);
+    c17: boolean <- equal("min(-1, 1)", math_int@min(0 - 1, 1), 0 - 1);
+    c18: boolean <- equal("min(-1, INT64_MAX)", math_int@min(0 - 1, 9223372036854775807), 0 - 1);
+    c19: boolean <- equal("min(0, INT64_MIN)", math_int@min(0, int64_min()), int64_min());
+    c20: boolean <- equal("min(0, -9223372036854775807)", math_int@min(0, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_min_2() -> boolean {
+    c1: boolean <- equal("min(0, -1)", math_int@min(0, 0 - 1), 0 - 1);
+    c2: boolean <- equal("min(0, 0)", math_int@min(0, 0), 0);
+    c3: boolean <- equal("min(0, 1)", math_int@min(0, 1), 0);
+    c4: boolean <- equal("min(0, INT64_MAX)", math_int@min(0, 9223372036854775807), 0);
+    c5: boolean <- equal("min(1, INT64_MIN)", math_int@min(1, int64_min()), int64_min());
+    c6: boolean <- equal("min(1, -9223372036854775807)", math_int@min(1, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c7: boolean <- equal("min(1, -1)", math_int@min(1, 0 - 1), 0 - 1);
+    c8: boolean <- equal("min(1, 0)", math_int@min(1, 0), 0);
+    c9: boolean <- equal("min(1, 1)", math_int@min(1, 1), 1);
+    c10: boolean <- equal("min(1, INT64_MAX)", math_int@min(1, 9223372036854775807), 1);
+    c11: boolean <- equal("min(INT64_MAX, INT64_MIN)", math_int@min(9223372036854775807, int64_min()), int64_min());
+    c12: boolean <- equal("min(INT64_MAX, -9223372036854775807)", math_int@min(9223372036854775807, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c13: boolean <- equal("min(INT64_MAX, -1)", math_int@min(9223372036854775807, 0 - 1), 0 - 1);
+    c14: boolean <- equal("min(INT64_MAX, 0)", math_int@min(9223372036854775807, 0), 0);
+    c15: boolean <- equal("min(INT64_MAX, 1)", math_int@min(9223372036854775807, 1), 1);
+    c16: boolean <- equal("min(INT64_MAX, INT64_MAX)", math_int@min(9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c17: boolean <- equal("min(7, 2)", math_int@min(7, 2), 2);
+    c18: boolean <- equal("min(-7, 2)", math_int@min(0 - 7, 2), 0 - 7);
+    c19: boolean <- equal("min(7, -2)", math_int@min(7, 0 - 2), 0 - 2);
+    c20: boolean <- equal("min(-7, -2)", math_int@min(0 - 7, 0 - 2), 0 - 7);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_min_3() -> boolean {
+    c1: boolean <- equal("min(6, 3)", math_int@min(6, 3), 3);
+    c2: boolean <- equal("min(-6, 3)", math_int@min(0 - 6, 3), 0 - 6);
+    c3: boolean <- equal("min(6, -3)", math_int@min(6, 0 - 3), 0 - 3);
+    c4: boolean <- equal("min(-6, -3)", math_int@min(0 - 6, 0 - 3), 0 - 6);
+    c5: boolean <- equal("min(12, 18)", math_int@min(12, 18), 12);
+    c6: boolean <- equal("min(-12, 18)", math_int@min(0 - 12, 18), 0 - 12);
+    c7: boolean <- equal("min(4, 6)", math_int@min(4, 6), 4);
+    c8: boolean <- equal("min(21, 14)", math_int@min(21, 14), 14);
+    c9: boolean <- equal("min(1389687145, -415029)", math_int@min(1389687145, 0 - 415029), 0 - 415029);
+    c10: boolean <- equal("min(-437570913, -132939417)", math_int@min(0 - 437570913, 0 - 132939417), 0 - 437570913);
+    c11: boolean <- equal("min(-189508623, 13723)", math_int@min(0 - 189508623, 13723), 0 - 189508623);
+    c12: boolean <- equal("min(448082075, -454791152)", math_int@min(448082075, 0 - 454791152), 0 - 454791152);
+    c13: boolean <- equal("min(-925657738573276936, -123282293674189298)", math_int@min(0 - 925657738573276936, 0 - 123282293674189298), 0 - 925657738573276936);
+    c14: boolean <- equal("min(40151761, 4172701)", math_int@min(40151761, 4172701), 4172701);
+    c15: boolean <- equal("min(445980003927643, 1479898226869320735)", math_int@min(445980003927643, 1479898226869320735), 445980003927643);
+    c16: boolean <- equal("min(62122648, 331083788)", math_int@min(62122648, 331083788), 62122648);
+    c17: boolean <- equal("min(-498988676577117697, 32882462)", math_int@min(0 - 498988676577117697, 32882462), 0 - 498988676577117697);
+    c18: boolean <- equal("min(284131410, -596161278)", math_int@min(284131410, 0 - 596161278), 0 - 596161278);
+    c19: boolean <- equal("min(10656343972, -1794112229)", math_int@min(10656343972, 0 - 1794112229), 0 - 1794112229);
+    c20: boolean <- equal("min(25193682, 82304198)", math_int@min(25193682, 82304198), 25193682);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_min_4() -> boolean {
+    c1: boolean <- equal("min(8322, -4133919436907907778)", math_int@min(8322, 0 - 4133919436907907778), 0 - 4133919436907907778);
+    c2: boolean <- equal("min(-216683536, 710761668)", math_int@min(0 - 216683536, 710761668), 0 - 216683536);
+    c3: boolean <- equal("min(-5881316732046104, 81573277341)", math_int@min(0 - 5881316732046104, 81573277341), 0 - 5881316732046104);
+    c4: boolean <- equal("min(23575104, 37368177)", math_int@min(23575104, 37368177), 23575104);
+    c5: boolean <- equal("min(253178, 3392404528435613)", math_int@min(253178, 3392404528435613), 253178);
+    c6: boolean <- equal("min(-112817634, -11941612)", math_int@min(0 - 112817634, 0 - 11941612), 0 - 112817634);
+    c7: boolean <- equal("min(-1024360517996298, 384638532199)", math_int@min(0 - 1024360517996298, 384638532199), 0 - 1024360517996298);
+    c8: boolean <- equal("min(-685378668, -71061900)", math_int@min(0 - 685378668, 0 - 71061900), 0 - 685378668);
+    c9: boolean <- equal("min(3536881583121433310, -324975331473077357)", math_int@min(3536881583121433310, 0 - 324975331473077357), 0 - 324975331473077357);
+    c10: boolean <- equal("min(8549620, 401975590)", math_int@min(8549620, 401975590), 8549620);
+    c11: boolean <- equal("min(-115296750, 10223232335768)", math_int@min(0 - 115296750, 10223232335768), 0 - 115296750);
+    c12: boolean <- equal("min(207687936, 506932160)", math_int@min(207687936, 506932160), 207687936);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12
+}
+
+fn test_max_1() -> boolean {
+    c1: boolean <- equal("max(INT64_MIN, INT64_MIN)", math_int@max(int64_min(), int64_min()), int64_min());
+    c2: boolean <- equal("max(INT64_MIN, -9223372036854775807)", math_int@max(int64_min(), 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c3: boolean <- equal("max(INT64_MIN, -1)", math_int@max(int64_min(), 0 - 1), 0 - 1);
+    c4: boolean <- equal("max(INT64_MIN, 0)", math_int@max(int64_min(), 0), 0);
+    c5: boolean <- equal("max(INT64_MIN, 1)", math_int@max(int64_min(), 1), 1);
+    c6: boolean <- equal("max(INT64_MIN, INT64_MAX)", math_int@max(int64_min(), 9223372036854775807), 9223372036854775807);
+    c7: boolean <- equal("max(-9223372036854775807, INT64_MIN)", math_int@max(0 - 9223372036854775807, int64_min()), 0 - 9223372036854775807);
+    c8: boolean <- equal("max(-9223372036854775807, -9223372036854775807)", math_int@max(0 - 9223372036854775807, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c9: boolean <- equal("max(-9223372036854775807, -1)", math_int@max(0 - 9223372036854775807, 0 - 1), 0 - 1);
+    c10: boolean <- equal("max(-9223372036854775807, 0)", math_int@max(0 - 9223372036854775807, 0), 0);
+    c11: boolean <- equal("max(-9223372036854775807, 1)", math_int@max(0 - 9223372036854775807, 1), 1);
+    c12: boolean <- equal("max(-9223372036854775807, INT64_MAX)", math_int@max(0 - 9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c13: boolean <- equal("max(-1, INT64_MIN)", math_int@max(0 - 1, int64_min()), 0 - 1);
+    c14: boolean <- equal("max(-1, -9223372036854775807)", math_int@max(0 - 1, 0 - 9223372036854775807), 0 - 1);
+    c15: boolean <- equal("max(-1, -1)", math_int@max(0 - 1, 0 - 1), 0 - 1);
+    c16: boolean <- equal("max(-1, 0)", math_int@max(0 - 1, 0), 0);
+    c17: boolean <- equal("max(-1, 1)", math_int@max(0 - 1, 1), 1);
+    c18: boolean <- equal("max(-1, INT64_MAX)", math_int@max(0 - 1, 9223372036854775807), 9223372036854775807);
+    c19: boolean <- equal("max(0, INT64_MIN)", math_int@max(0, int64_min()), 0);
+    c20: boolean <- equal("max(0, -9223372036854775807)", math_int@max(0, 0 - 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_max_2() -> boolean {
+    c1: boolean <- equal("max(0, -1)", math_int@max(0, 0 - 1), 0);
+    c2: boolean <- equal("max(0, 0)", math_int@max(0, 0), 0);
+    c3: boolean <- equal("max(0, 1)", math_int@max(0, 1), 1);
+    c4: boolean <- equal("max(0, INT64_MAX)", math_int@max(0, 9223372036854775807), 9223372036854775807);
+    c5: boolean <- equal("max(1, INT64_MIN)", math_int@max(1, int64_min()), 1);
+    c6: boolean <- equal("max(1, -9223372036854775807)", math_int@max(1, 0 - 9223372036854775807), 1);
+    c7: boolean <- equal("max(1, -1)", math_int@max(1, 0 - 1), 1);
+    c8: boolean <- equal("max(1, 0)", math_int@max(1, 0), 1);
+    c9: boolean <- equal("max(1, 1)", math_int@max(1, 1), 1);
+    c10: boolean <- equal("max(1, INT64_MAX)", math_int@max(1, 9223372036854775807), 9223372036854775807);
+    c11: boolean <- equal("max(INT64_MAX, INT64_MIN)", math_int@max(9223372036854775807, int64_min()), 9223372036854775807);
+    c12: boolean <- equal("max(INT64_MAX, -9223372036854775807)", math_int@max(9223372036854775807, 0 - 9223372036854775807), 9223372036854775807);
+    c13: boolean <- equal("max(INT64_MAX, -1)", math_int@max(9223372036854775807, 0 - 1), 9223372036854775807);
+    c14: boolean <- equal("max(INT64_MAX, 0)", math_int@max(9223372036854775807, 0), 9223372036854775807);
+    c15: boolean <- equal("max(INT64_MAX, 1)", math_int@max(9223372036854775807, 1), 9223372036854775807);
+    c16: boolean <- equal("max(INT64_MAX, INT64_MAX)", math_int@max(9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c17: boolean <- equal("max(7, 2)", math_int@max(7, 2), 7);
+    c18: boolean <- equal("max(-7, 2)", math_int@max(0 - 7, 2), 2);
+    c19: boolean <- equal("max(7, -2)", math_int@max(7, 0 - 2), 7);
+    c20: boolean <- equal("max(-7, -2)", math_int@max(0 - 7, 0 - 2), 0 - 2);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_max_3() -> boolean {
+    c1: boolean <- equal("max(6, 3)", math_int@max(6, 3), 6);
+    c2: boolean <- equal("max(-6, 3)", math_int@max(0 - 6, 3), 3);
+    c3: boolean <- equal("max(6, -3)", math_int@max(6, 0 - 3), 6);
+    c4: boolean <- equal("max(-6, -3)", math_int@max(0 - 6, 0 - 3), 0 - 3);
+    c5: boolean <- equal("max(12, 18)", math_int@max(12, 18), 18);
+    c6: boolean <- equal("max(-12, 18)", math_int@max(0 - 12, 18), 18);
+    c7: boolean <- equal("max(4, 6)", math_int@max(4, 6), 6);
+    c8: boolean <- equal("max(21, 14)", math_int@max(21, 14), 21);
+    c9: boolean <- equal("max(-20, 1139120414779337925)", math_int@max(0 - 20, 1139120414779337925), 1139120414779337925);
+    c10: boolean <- equal("max(-55896048, -375983452)", math_int@max(0 - 55896048, 0 - 375983452), 0 - 55896048);
+    c11: boolean <- equal("max(5517990137005872, -1)", math_int@max(5517990137005872, 0 - 1), 5517990137005872);
+    c12: boolean <- equal("max(-34741224, -11861460)", math_int@max(0 - 34741224, 0 - 11861460), 0 - 11861460);
+    c13: boolean <- equal("max(26607783953691433, 1)", math_int@max(26607783953691433, 1), 26607783953691433);
+    c14: boolean <- equal("max(-421754772, -332096724)", math_int@max(0 - 421754772, 0 - 332096724), 0 - 332096724);
+    c15: boolean <- equal("max(-8995407149273848, 1)", math_int@max(0 - 8995407149273848, 1), 1);
+    c16: boolean <- equal("max(588674010, -28542330)", math_int@max(588674010, 0 - 28542330), 588674010);
+    c17: boolean <- equal("max(944337259178, 340988)", math_int@max(944337259178, 340988), 944337259178);
+    c18: boolean <- equal("max(852419841, 778304618)", math_int@max(852419841, 778304618), 852419841);
+    c19: boolean <- equal("max(-84877033694932, 44627258531648)", math_int@max(0 - 84877033694932, 44627258531648), 44627258531648);
+    c20: boolean <- equal("max(49510440, -149429772)", math_int@max(49510440, 0 - 149429772), 49510440);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_max_4() -> boolean {
+    c1: boolean <- equal("max(743055307754123356, -2125849404620)", math_int@max(743055307754123356, 0 - 2125849404620), 743055307754123356);
+    c2: boolean <- equal("max(-21961625, 252370445)", math_int@max(0 - 21961625, 252370445), 252370445);
+    c3: boolean <- equal("max(371094, -64380)", math_int@max(371094, 0 - 64380), 371094);
+    c4: boolean <- equal("max(20006975, 69860597)", math_int@max(20006975, 69860597), 69860597);
+    c5: boolean <- equal("max(18244975, -49729025309678124)", math_int@max(18244975, 0 - 49729025309678124), 18244975);
+    c6: boolean <- equal("max(205607506, -398311004)", math_int@max(205607506, 0 - 398311004), 205607506);
+    c7: boolean <- equal("max(1, 15266304163)", math_int@max(1, 15266304163), 15266304163);
+    c8: boolean <- equal("max(-540946650, -365675970)", math_int@max(0 - 540946650, 0 - 365675970), 0 - 365675970);
+    c9: boolean <- equal("max(-1234363256179, 118623)", math_int@max(0 - 1234363256179, 118623), 118623);
+    c10: boolean <- equal("max(-5646176, -558214720)", math_int@max(0 - 5646176, 0 - 558214720), 0 - 5646176);
+    c11: boolean <- equal("max(474, 2490438)", math_int@max(474, 2490438), 2490438);
+    c12: boolean <- equal("max(-90940752, 76894776)", math_int@max(0 - 90940752, 76894776), 76894776);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12
+}
+
+fn test_abs_1() -> boolean {
+    c1: boolean <- equal("abs(INT64_MIN)", math_int@abs(int64_min()), int64_min());
+    c2: boolean <- equal("abs(-9223372036854775807)", math_int@abs(0 - 9223372036854775807), 9223372036854775807);
+    c3: boolean <- equal("abs(-2)", math_int@abs(0 - 2), 2);
+    c4: boolean <- equal("abs(-1)", math_int@abs(0 - 1), 1);
+    c5: boolean <- equal("abs(0)", math_int@abs(0), 0);
+    c6: boolean <- equal("abs(1)", math_int@abs(1), 1);
+    c7: boolean <- equal("abs(2)", math_int@abs(2), 2);
+    c8: boolean <- equal("abs(9223372036854775806)", math_int@abs(9223372036854775806), 9223372036854775806);
+    c9: boolean <- equal("abs(INT64_MAX)", math_int@abs(9223372036854775807), 9223372036854775807);
+    c10: boolean <- equal("abs(7)", math_int@abs(7), 7);
+    c11: boolean <- equal("abs(-7)", math_int@abs(0 - 7), 7);
+    c12: boolean <- equal("abs(-441)", math_int@abs(0 - 441), 441);
+    c13: boolean <- equal("abs(-4255067562927238577)", math_int@abs(0 - 4255067562927238577), 4255067562927238577);
+    c14: boolean <- equal("abs(-27021)", math_int@abs(0 - 27021), 27021);
+    c15: boolean <- equal("abs(387675)", math_int@abs(387675), 387675);
+    c16: boolean <- equal("abs(325705)", math_int@abs(325705), 325705);
+    c17: boolean <- equal("abs(-1551)", math_int@abs(0 - 1551), 1551);
+    c18: boolean <- equal("abs(5)", math_int@abs(5), 5);
+    c19: boolean <- equal("abs(-4852446143109257)", math_int@abs(0 - 4852446143109257), 4852446143109257);
+    c20: boolean <- equal("abs(-62160499)", math_int@abs(0 - 62160499), 62160499);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_abs_2() -> boolean {
+    c1: boolean <- equal("abs(12645990)", math_int@abs(12645990), 12645990);
+    c2: boolean <- equal("abs(-63539671997141481)", math_int@abs(0 - 63539671997141481), 63539671997141481);
+    c3: boolean <- equal("abs(-1801818232051599885)", math_int@abs(0 - 1801818232051599885), 1801818232051599885);
+    c1 and c2 and c3
+}
+
+fn test_sign_1() -> boolean {
+    c1: boolean <- equal("sign(INT64_MIN)", math_int@sign(int64_min()), 0 - 1);
+    c2: boolean <- equal("sign(-9223372036854775807)", math_int@sign(0 - 9223372036854775807), 0 - 1);
+    c3: boolean <- equal("sign(-2)", math_int@sign(0 - 2), 0 - 1);
+    c4: boolean <- equal("sign(-1)", math_int@sign(0 - 1), 0 - 1);
+    c5: boolean <- equal("sign(0)", math_int@sign(0), 0);
+    c6: boolean <- equal("sign(1)", math_int@sign(1), 1);
+    c7: boolean <- equal("sign(2)", math_int@sign(2), 1);
+    c8: boolean <- equal("sign(9223372036854775806)", math_int@sign(9223372036854775806), 1);
+    c9: boolean <- equal("sign(INT64_MAX)", math_int@sign(9223372036854775807), 1);
+    c10: boolean <- equal("sign(7)", math_int@sign(7), 1);
+    c11: boolean <- equal("sign(-7)", math_int@sign(0 - 7), 0 - 1);
+    c12: boolean <- equal("sign(90)", math_int@sign(90), 1);
+    c13: boolean <- equal("sign(37316747145294)", math_int@sign(37316747145294), 1);
+    c14: boolean <- equal("sign(4692)", math_int@sign(4692), 1);
+    c15: boolean <- equal("sign(500051620216141)", math_int@sign(500051620216141), 1);
+    c16: boolean <- equal("sign(592063503)", math_int@sign(592063503), 1);
+    c17: boolean <- equal("sign(-2130694283205)", math_int@sign(0 - 2130694283205), 0 - 1);
+    c18: boolean <- equal("sign(-248608292037)", math_int@sign(0 - 248608292037), 0 - 1);
+    c19: boolean <- equal("sign(-8561750)", math_int@sign(0 - 8561750), 0 - 1);
+    c20: boolean <- equal("sign(86143255)", math_int@sign(86143255), 1);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_sign_2() -> boolean {
+    c1: boolean <- equal("sign(511609198568673398)", math_int@sign(511609198568673398), 1);
+    c2: boolean <- equal("sign(216338649986)", math_int@sign(216338649986), 1);
+    c1 and c2
+}
+
+fn test_clamp_1() -> boolean {
+    c1: boolean <- equal("clamp(5, 0, 10)", math_int@clamp(5, 0, 10), 5);
+    c2: boolean <- equal("clamp(-5, 0, 10)", math_int@clamp(0 - 5, 0, 10), 0);
+    c3: boolean <- equal("clamp(15, 0, 10)", math_int@clamp(15, 0, 10), 10);
+    c4: boolean <- equal("clamp(0, 0, 10)", math_int@clamp(0, 0, 10), 0);
+    c5: boolean <- equal("clamp(10, 0, 10)", math_int@clamp(10, 0, 10), 10);
+    c6: boolean <- equal("clamp(5, 10, 0)", math_int@clamp(5, 10, 0), 10);
+    c7: boolean <- equal("clamp(-5, 10, 0)", math_int@clamp(0 - 5, 10, 0), 10);
+    c8: boolean <- equal("clamp(15, 10, 0)", math_int@clamp(15, 10, 0), 10);
+    c9: boolean <- equal("clamp(3, 4, 4)", math_int@clamp(3, 4, 4), 4);
+    c10: boolean <- equal("clamp(INT64_MIN, INT64_MIN, INT64_MAX)", math_int@clamp(int64_min(), int64_min(), 9223372036854775807), int64_min());
+    c11: boolean <- equal("clamp(INT64_MAX, INT64_MIN, INT64_MAX)", math_int@clamp(9223372036854775807, int64_min(), 9223372036854775807), 9223372036854775807);
+    c12: boolean <- equal("clamp(INT64_MIN, -1, 1)", math_int@clamp(int64_min(), 0 - 1, 1), 0 - 1);
+    c13: boolean <- equal("clamp(INT64_MAX, -1, 1)", math_int@clamp(9223372036854775807, 0 - 1, 1), 1);
+    c14: boolean <- equal("clamp(0, INT64_MAX, INT64_MIN)", math_int@clamp(0, 9223372036854775807, int64_min()), 9223372036854775807);
+    c15: boolean <- equal("clamp(0, INT64_MIN, INT64_MIN)", math_int@clamp(0, int64_min(), int64_min()), int64_min());
+    c16: boolean <- equal("clamp(0, INT64_MAX, INT64_MAX)", math_int@clamp(0, 9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c17: boolean <- equal("clamp(138909083970, 11952, -12)", math_int@clamp(138909083970, 11952, 0 - 12), 11952);
+    c18: boolean <- equal("clamp(-2713, 1355459009521235, -350)", math_int@clamp(0 - 2713, 1355459009521235, 0 - 350), 1355459009521235);
+    c19: boolean <- equal("clamp(-128, -2319, -1778)", math_int@clamp(0 - 128, 0 - 2319, 0 - 1778), 0 - 1778);
+    c20: boolean <- equal("clamp(205721917409, -5904456525, 22100)", math_int@clamp(205721917409, 0 - 5904456525, 22100), 22100);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_clamp_2() -> boolean {
+    c1: boolean <- equal("clamp(-1560760304539396, 14, -1)", math_int@clamp(0 - 1560760304539396, 14, 0 - 1), 14);
+    c2: boolean <- equal("clamp(-552332380569039, -536342403659, -904056184)", math_int@clamp(0 - 552332380569039, 0 - 536342403659, 0 - 904056184), 0 - 536342403659);
+    c3: boolean <- equal("clamp(-425035, 1204935883785345, 2052169320)", math_int@clamp(0 - 425035, 1204935883785345, 2052169320), 1204935883785345);
+    c4: boolean <- equal("clamp(126069, 11366623455503681, 3108877161490)", math_int@clamp(126069, 11366623455503681, 3108877161490), 11366623455503681);
+    c5: boolean <- equal("clamp(-1896856953416682, -88581, -178486027)", math_int@clamp(0 - 1896856953416682, 0 - 88581, 0 - 178486027), 0 - 88581);
+    c6: boolean <- equal("clamp(-69707, -43737, -1)", math_int@clamp(0 - 69707, 0 - 43737, 0 - 1), 0 - 43737);
+    c1 and c2 and c3 and c4 and c5 and c6
+}
+
+fn test_is_even_1() -> boolean {
+    c1: boolean <- check("is_even(INT64_MIN)", math_int@is_even(int64_min()));
+    c2: boolean <- check("is_even(-9223372036854775807)", not math_int@is_even(0 - 9223372036854775807));
+    c3: boolean <- check("is_even(-2)", math_int@is_even(0 - 2));
+    c4: boolean <- check("is_even(-1)", not math_int@is_even(0 - 1));
+    c5: boolean <- check("is_even(0)", math_int@is_even(0));
+    c6: boolean <- check("is_even(1)", not math_int@is_even(1));
+    c7: boolean <- check("is_even(2)", math_int@is_even(2));
+    c8: boolean <- check("is_even(9223372036854775806)", math_int@is_even(9223372036854775806));
+    c9: boolean <- check("is_even(INT64_MAX)", not math_int@is_even(9223372036854775807));
+    c10: boolean <- check("is_even(7)", not math_int@is_even(7));
+    c11: boolean <- check("is_even(-7)", not math_int@is_even(0 - 7));
+    c12: boolean <- check("is_even(-48958358942970714)", math_int@is_even(0 - 48958358942970714));
+    c13: boolean <- check("is_even(-1672294)", math_int@is_even(0 - 1672294));
+    c14: boolean <- check("is_even(-5283093062)", math_int@is_even(0 - 5283093062));
+    c15: boolean <- check("is_even(83482292214333260)", math_int@is_even(83482292214333260));
+    c16: boolean <- check("is_even(-10)", math_int@is_even(0 - 10));
+    c17: boolean <- check("is_even(15880929692937709)", not math_int@is_even(15880929692937709));
+    c18: boolean <- check("is_even(112238384134)", math_int@is_even(112238384134));
+    c19: boolean <- check("is_even(321025834)", math_int@is_even(321025834));
+    c20: boolean <- check("is_even(2213)", not math_int@is_even(2213));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_is_even_2() -> boolean {
+    c1: boolean <- check("is_even(198528)", math_int@is_even(198528));
+    c2: boolean <- check("is_even(4394509892872)", math_int@is_even(4394509892872));
+    c3: boolean <- check("is_even(-378391442366264)", math_int@is_even(0 - 378391442366264));
+    c1 and c2 and c3
+}
+
+fn test_is_odd_1() -> boolean {
+    c1: boolean <- check("is_odd(INT64_MIN)", not math_int@is_odd(int64_min()));
+    c2: boolean <- check("is_odd(-9223372036854775807)", math_int@is_odd(0 - 9223372036854775807));
+    c3: boolean <- check("is_odd(-2)", not math_int@is_odd(0 - 2));
+    c4: boolean <- check("is_odd(-1)", math_int@is_odd(0 - 1));
+    c5: boolean <- check("is_odd(0)", not math_int@is_odd(0));
+    c6: boolean <- check("is_odd(1)", math_int@is_odd(1));
+    c7: boolean <- check("is_odd(2)", not math_int@is_odd(2));
+    c8: boolean <- check("is_odd(9223372036854775806)", not math_int@is_odd(9223372036854775806));
+    c9: boolean <- check("is_odd(INT64_MAX)", math_int@is_odd(9223372036854775807));
+    c10: boolean <- check("is_odd(7)", math_int@is_odd(7));
+    c11: boolean <- check("is_odd(-7)", math_int@is_odd(0 - 7));
+    c12: boolean <- check("is_odd(1487002018109)", math_int@is_odd(1487002018109));
+    c13: boolean <- check("is_odd(5)", math_int@is_odd(5));
+    c14: boolean <- check("is_odd(-1976243398089985)", math_int@is_odd(0 - 1976243398089985));
+    c15: boolean <- check("is_odd(-130528126)", not math_int@is_odd(0 - 130528126));
+    c16: boolean <- check("is_odd(-2250)", not math_int@is_odd(0 - 2250));
+    c17: boolean <- check("is_odd(247137574)", not math_int@is_odd(247137574));
+    c18: boolean <- check("is_odd(-6592984648238216031)", math_int@is_odd(0 - 6592984648238216031));
+    c19: boolean <- check("is_odd(28626397734455)", math_int@is_odd(28626397734455));
+    c20: boolean <- check("is_odd(314936)", not math_int@is_odd(314936));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_is_odd_2() -> boolean {
+    c1: boolean <- check("is_odd(36549498753)", math_int@is_odd(36549498753));
+    c2: boolean <- check("is_odd(-461384790747529)", math_int@is_odd(0 - 461384790747529));
+    c3: boolean <- check("is_odd(-6347044414)", not math_int@is_odd(0 - 6347044414));
+    c1 and c2 and c3
+}
+
+fn test_gcd_1() -> boolean {
+    c1: boolean <- equal("gcd(INT64_MIN, INT64_MIN)", math_int@gcd(int64_min(), int64_min()), int64_min());
+    c2: boolean <- equal("gcd(INT64_MIN, -9223372036854775807)", math_int@gcd(int64_min(), 0 - 9223372036854775807), 1);
+    c3: boolean <- equal("gcd(INT64_MIN, -1)", math_int@gcd(int64_min(), 0 - 1), 1);
+    c4: boolean <- equal("gcd(INT64_MIN, 0)", math_int@gcd(int64_min(), 0), int64_min());
+    c5: boolean <- equal("gcd(INT64_MIN, 1)", math_int@gcd(int64_min(), 1), 1);
+    c6: boolean <- equal("gcd(INT64_MIN, INT64_MAX)", math_int@gcd(int64_min(), 9223372036854775807), 1);
+    c7: boolean <- equal("gcd(-9223372036854775807, INT64_MIN)", math_int@gcd(0 - 9223372036854775807, int64_min()), 1);
+    c8: boolean <- equal("gcd(-9223372036854775807, -9223372036854775807)", math_int@gcd(0 - 9223372036854775807, 0 - 9223372036854775807), 9223372036854775807);
+    c9: boolean <- equal("gcd(-9223372036854775807, -1)", math_int@gcd(0 - 9223372036854775807, 0 - 1), 1);
+    c10: boolean <- equal("gcd(-9223372036854775807, 0)", math_int@gcd(0 - 9223372036854775807, 0), 9223372036854775807);
+    c11: boolean <- equal("gcd(-9223372036854775807, 1)", math_int@gcd(0 - 9223372036854775807, 1), 1);
+    c12: boolean <- equal("gcd(-9223372036854775807, INT64_MAX)", math_int@gcd(0 - 9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c13: boolean <- equal("gcd(-1, INT64_MIN)", math_int@gcd(0 - 1, int64_min()), 1);
+    c14: boolean <- equal("gcd(-1, -9223372036854775807)", math_int@gcd(0 - 1, 0 - 9223372036854775807), 1);
+    c15: boolean <- equal("gcd(-1, -1)", math_int@gcd(0 - 1, 0 - 1), 1);
+    c16: boolean <- equal("gcd(-1, 0)", math_int@gcd(0 - 1, 0), 1);
+    c17: boolean <- equal("gcd(-1, 1)", math_int@gcd(0 - 1, 1), 1);
+    c18: boolean <- equal("gcd(-1, INT64_MAX)", math_int@gcd(0 - 1, 9223372036854775807), 1);
+    c19: boolean <- equal("gcd(0, INT64_MIN)", math_int@gcd(0, int64_min()), int64_min());
+    c20: boolean <- equal("gcd(0, -9223372036854775807)", math_int@gcd(0, 0 - 9223372036854775807), 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_gcd_2() -> boolean {
+    c1: boolean <- equal("gcd(0, -1)", math_int@gcd(0, 0 - 1), 1);
+    c2: boolean <- equal("gcd(0, 0)", math_int@gcd(0, 0), 0);
+    c3: boolean <- equal("gcd(0, 1)", math_int@gcd(0, 1), 1);
+    c4: boolean <- equal("gcd(0, INT64_MAX)", math_int@gcd(0, 9223372036854775807), 9223372036854775807);
+    c5: boolean <- equal("gcd(1, INT64_MIN)", math_int@gcd(1, int64_min()), 1);
+    c6: boolean <- equal("gcd(1, -9223372036854775807)", math_int@gcd(1, 0 - 9223372036854775807), 1);
+    c7: boolean <- equal("gcd(1, -1)", math_int@gcd(1, 0 - 1), 1);
+    c8: boolean <- equal("gcd(1, 0)", math_int@gcd(1, 0), 1);
+    c9: boolean <- equal("gcd(1, 1)", math_int@gcd(1, 1), 1);
+    c10: boolean <- equal("gcd(1, INT64_MAX)", math_int@gcd(1, 9223372036854775807), 1);
+    c11: boolean <- equal("gcd(INT64_MAX, INT64_MIN)", math_int@gcd(9223372036854775807, int64_min()), 1);
+    c12: boolean <- equal("gcd(INT64_MAX, -9223372036854775807)", math_int@gcd(9223372036854775807, 0 - 9223372036854775807), 9223372036854775807);
+    c13: boolean <- equal("gcd(INT64_MAX, -1)", math_int@gcd(9223372036854775807, 0 - 1), 1);
+    c14: boolean <- equal("gcd(INT64_MAX, 0)", math_int@gcd(9223372036854775807, 0), 9223372036854775807);
+    c15: boolean <- equal("gcd(INT64_MAX, 1)", math_int@gcd(9223372036854775807, 1), 1);
+    c16: boolean <- equal("gcd(INT64_MAX, INT64_MAX)", math_int@gcd(9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c17: boolean <- equal("gcd(7, 2)", math_int@gcd(7, 2), 1);
+    c18: boolean <- equal("gcd(-7, 2)", math_int@gcd(0 - 7, 2), 1);
+    c19: boolean <- equal("gcd(7, -2)", math_int@gcd(7, 0 - 2), 1);
+    c20: boolean <- equal("gcd(-7, -2)", math_int@gcd(0 - 7, 0 - 2), 1);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_gcd_3() -> boolean {
+    c1: boolean <- equal("gcd(6, 3)", math_int@gcd(6, 3), 3);
+    c2: boolean <- equal("gcd(-6, 3)", math_int@gcd(0 - 6, 3), 3);
+    c3: boolean <- equal("gcd(6, -3)", math_int@gcd(6, 0 - 3), 3);
+    c4: boolean <- equal("gcd(-6, -3)", math_int@gcd(0 - 6, 0 - 3), 3);
+    c5: boolean <- equal("gcd(12, 18)", math_int@gcd(12, 18), 6);
+    c6: boolean <- equal("gcd(-12, 18)", math_int@gcd(0 - 12, 18), 6);
+    c7: boolean <- equal("gcd(4, 6)", math_int@gcd(4, 6), 2);
+    c8: boolean <- equal("gcd(21, 14)", math_int@gcd(21, 14), 7);
+    c9: boolean <- equal("gcd(-14868795630840959, -1761998441)", math_int@gcd(0 - 14868795630840959, 0 - 1761998441), 1);
+    c10: boolean <- equal("gcd(884676, 18071781)", math_int@gcd(884676, 18071781), 2067);
+    c11: boolean <- equal("gcd(-2197869029488489158, -106)", math_int@gcd(0 - 2197869029488489158, 0 - 106), 2);
+    c12: boolean <- equal("gcd(770627466, 377597619)", math_int@gcd(770627466, 377597619), 25893);
+    c13: boolean <- equal("gcd(-726591991370, 6553102157268281)", math_int@gcd(0 - 726591991370, 6553102157268281), 1);
+    c14: boolean <- equal("gcd(2534688, -19432608)", math_int@gcd(2534688, 0 - 19432608), 844896);
+    c15: boolean <- equal("gcd(3, -178215493419165)", math_int@gcd(3, 0 - 178215493419165), 3);
+    c16: boolean <- equal("gcd(-236647791, 114732127)", math_int@gcd(0 - 236647791, 114732127), 13631);
+    c17: boolean <- equal("gcd(9579183566424, -73880151173915)", math_int@gcd(9579183566424, 0 - 73880151173915), 1);
+    c18: boolean <- equal("gcd(91965342, -60483654)", math_int@gcd(91965342, 0 - 60483654), 107814);
+    c19: boolean <- equal("gcd(-54772065, 6574971567351133)", math_int@gcd(0 - 54772065, 6574971567351133), 1);
+    c20: boolean <- equal("gcd(-221843700, 7227558)", math_int@gcd(0 - 221843700, 7227558), 15678);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_gcd_4() -> boolean {
+    c1: boolean <- equal("gcd(17519253090079706, 180510627)", math_int@gcd(17519253090079706, 180510627), 1);
+    c2: boolean <- equal("gcd(-17808180, 340651950)", math_int@gcd(0 - 17808180, 340651950), 40290);
+    c3: boolean <- equal("gcd(-1915557906521070041, 354342431)", math_int@gcd(0 - 1915557906521070041, 354342431), 1);
+    c4: boolean <- equal("gcd(-94425408, -210319652)", math_int@gcd(0 - 94425408, 0 - 210319652), 8516);
+    c5: boolean <- equal("gcd(-20, -42455)", math_int@gcd(0 - 20, 0 - 42455), 5);
+    c6: boolean <- equal("gcd(551164713, -161432469)", math_int@gcd(551164713, 0 - 161432469), 75471);
+    c7: boolean <- equal("gcd(-1764969, 223188046232513831)", math_int@gcd(0 - 1764969, 223188046232513831), 1);
+    c8: boolean <- equal("gcd(386152282, -252180474)", math_int@gcd(386152282, 0 - 252180474), 29798);
+    c9: boolean <- equal("gcd(1, -284052545099345)", math_int@gcd(1, 0 - 284052545099345), 1);
+    c10: boolean <- equal("gcd(714494592, -445062400)", math_int@gcd(714494592, 0 - 445062400), 45184);
+    c11: boolean <- equal("gcd(4645060347, -1559415131010980217)", math_int@gcd(4645060347, 0 - 1559415131010980217), 3);
+    c12: boolean <- equal("gcd(-534943290, -119122710)", math_int@gcd(0 - 534943290, 0 - 119122710), 37590);
+    c13: boolean <- equal("gcd(7540113804746346429, 4660046610375530309)", math_int@gcd(7540113804746346429, 4660046610375530309), 1);
+    c14: boolean <- equal("gcd(-7540113804746346429, 4660046610375530309)", math_int@gcd(0 - 7540113804746346429, 4660046610375530309), 1);
+    c15: boolean <- equal("gcd(-3, INT64_MIN)", math_int@gcd(0 - 3, int64_min()), 1);
+    c16: boolean <- equal("gcd(INT64_MIN, 2)", math_int@gcd(int64_min(), 2), 2);
+    c17: boolean <- equal("gcd(-6, INT64_MIN)", math_int@gcd(0 - 6, int64_min()), 2);
+    c18: boolean <- equal("gcd(INT64_MIN, 8)", math_int@gcd(int64_min(), 8), 8);
+    c19: boolean <- equal("gcd(-24, INT64_MIN)", math_int@gcd(0 - 24, int64_min()), 8);
+    c20: boolean <- equal("gcd(INT64_MIN, 4611686018427387904)", math_int@gcd(int64_min(), 4611686018427387904), 4611686018427387904);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_gcd_5() -> boolean {
+    c1: boolean <- equal("gcd(-4611686018427387904, INT64_MIN)", math_int@gcd(0 - 4611686018427387904, int64_min()), 4611686018427387904);
+    c1
+}
+
+fn test_lcm_1() -> boolean {
+    c1: boolean <- refuses("lcm(INT64_MIN, INT64_MIN)", math_int@lcm(int64_min(), int64_min()));
+    c2: boolean <- refuses("lcm(INT64_MIN, -9223372036854775807)", math_int@lcm(int64_min(), 0 - 9223372036854775807));
+    c3: boolean <- refuses("lcm(INT64_MIN, -1)", math_int@lcm(int64_min(), 0 - 1));
+    c4: boolean <- gives("lcm(INT64_MIN, 0)", math_int@lcm(int64_min(), 0), 0);
+    c5: boolean <- refuses("lcm(INT64_MIN, 1)", math_int@lcm(int64_min(), 1));
+    c6: boolean <- refuses("lcm(INT64_MIN, INT64_MAX)", math_int@lcm(int64_min(), 9223372036854775807));
+    c7: boolean <- refuses("lcm(-9223372036854775807, INT64_MIN)", math_int@lcm(0 - 9223372036854775807, int64_min()));
+    c8: boolean <- gives("lcm(-9223372036854775807, -9223372036854775807)", math_int@lcm(0 - 9223372036854775807, 0 - 9223372036854775807), 9223372036854775807);
+    c9: boolean <- gives("lcm(-9223372036854775807, -1)", math_int@lcm(0 - 9223372036854775807, 0 - 1), 9223372036854775807);
+    c10: boolean <- gives("lcm(-9223372036854775807, 0)", math_int@lcm(0 - 9223372036854775807, 0), 0);
+    c11: boolean <- gives("lcm(-9223372036854775807, 1)", math_int@lcm(0 - 9223372036854775807, 1), 9223372036854775807);
+    c12: boolean <- gives("lcm(-9223372036854775807, INT64_MAX)", math_int@lcm(0 - 9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c13: boolean <- refuses("lcm(-1, INT64_MIN)", math_int@lcm(0 - 1, int64_min()));
+    c14: boolean <- gives("lcm(-1, -9223372036854775807)", math_int@lcm(0 - 1, 0 - 9223372036854775807), 9223372036854775807);
+    c15: boolean <- gives("lcm(-1, -1)", math_int@lcm(0 - 1, 0 - 1), 1);
+    c16: boolean <- gives("lcm(-1, 0)", math_int@lcm(0 - 1, 0), 0);
+    c17: boolean <- gives("lcm(-1, 1)", math_int@lcm(0 - 1, 1), 1);
+    c18: boolean <- gives("lcm(-1, INT64_MAX)", math_int@lcm(0 - 1, 9223372036854775807), 9223372036854775807);
+    c19: boolean <- gives("lcm(0, INT64_MIN)", math_int@lcm(0, int64_min()), 0);
+    c20: boolean <- gives("lcm(0, -9223372036854775807)", math_int@lcm(0, 0 - 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_lcm_2() -> boolean {
+    c1: boolean <- gives("lcm(0, -1)", math_int@lcm(0, 0 - 1), 0);
+    c2: boolean <- gives("lcm(0, 0)", math_int@lcm(0, 0), 0);
+    c3: boolean <- gives("lcm(0, 1)", math_int@lcm(0, 1), 0);
+    c4: boolean <- gives("lcm(0, INT64_MAX)", math_int@lcm(0, 9223372036854775807), 0);
+    c5: boolean <- refuses("lcm(1, INT64_MIN)", math_int@lcm(1, int64_min()));
+    c6: boolean <- gives("lcm(1, -9223372036854775807)", math_int@lcm(1, 0 - 9223372036854775807), 9223372036854775807);
+    c7: boolean <- gives("lcm(1, -1)", math_int@lcm(1, 0 - 1), 1);
+    c8: boolean <- gives("lcm(1, 0)", math_int@lcm(1, 0), 0);
+    c9: boolean <- gives("lcm(1, 1)", math_int@lcm(1, 1), 1);
+    c10: boolean <- gives("lcm(1, INT64_MAX)", math_int@lcm(1, 9223372036854775807), 9223372036854775807);
+    c11: boolean <- refuses("lcm(INT64_MAX, INT64_MIN)", math_int@lcm(9223372036854775807, int64_min()));
+    c12: boolean <- gives("lcm(INT64_MAX, -9223372036854775807)", math_int@lcm(9223372036854775807, 0 - 9223372036854775807), 9223372036854775807);
+    c13: boolean <- gives("lcm(INT64_MAX, -1)", math_int@lcm(9223372036854775807, 0 - 1), 9223372036854775807);
+    c14: boolean <- gives("lcm(INT64_MAX, 0)", math_int@lcm(9223372036854775807, 0), 0);
+    c15: boolean <- gives("lcm(INT64_MAX, 1)", math_int@lcm(9223372036854775807, 1), 9223372036854775807);
+    c16: boolean <- gives("lcm(INT64_MAX, INT64_MAX)", math_int@lcm(9223372036854775807, 9223372036854775807), 9223372036854775807);
+    c17: boolean <- gives("lcm(7, 2)", math_int@lcm(7, 2), 14);
+    c18: boolean <- gives("lcm(-7, 2)", math_int@lcm(0 - 7, 2), 14);
+    c19: boolean <- gives("lcm(7, -2)", math_int@lcm(7, 0 - 2), 14);
+    c20: boolean <- gives("lcm(-7, -2)", math_int@lcm(0 - 7, 0 - 2), 14);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_lcm_3() -> boolean {
+    c1: boolean <- gives("lcm(6, 3)", math_int@lcm(6, 3), 6);
+    c2: boolean <- gives("lcm(-6, 3)", math_int@lcm(0 - 6, 3), 6);
+    c3: boolean <- gives("lcm(6, -3)", math_int@lcm(6, 0 - 3), 6);
+    c4: boolean <- gives("lcm(-6, -3)", math_int@lcm(0 - 6, 0 - 3), 6);
+    c5: boolean <- gives("lcm(12, 18)", math_int@lcm(12, 18), 36);
+    c6: boolean <- gives("lcm(-12, 18)", math_int@lcm(0 - 12, 18), 36);
+    c7: boolean <- gives("lcm(4, 6)", math_int@lcm(4, 6), 12);
+    c8: boolean <- gives("lcm(21, 14)", math_int@lcm(21, 14), 42);
+    c9: boolean <- gives("lcm(-264013, 9166494283146)", math_int@lcm(0 - 264013, 9166494283146), 2420073655176224898);
+    c10: boolean <- gives("lcm(603072106, 818562654)", math_int@lcm(603072106, 818562654), 16049557956978);
+    c11: boolean <- refuses("lcm(251554, 5979151807145331025)", math_int@lcm(251554, 5979151807145331025));
+    c12: boolean <- gives("lcm(245133360, -286345040)", math_int@lcm(245133360, 0 - 286345040), 2858009844240);
+    c13: boolean <- refuses("lcm(-15722411704808754, -13561793939939400)", math_int@lcm(0 - 15722411704808754, 0 - 13561793939939400));
+    c14: boolean <- gives("lcm(473316900, -972018565)", math_int@lcm(473316900, 0 - 972018565), 14988526272300);
+    c15: boolean <- gives("lcm(-32080365465566077, -29)", math_int@lcm(0 - 32080365465566077, 0 - 29), 930330598501416233);
+    c16: boolean <- gives("lcm(-27939498, 115780410)", math_int@lcm(0 - 27939498, 115780410), 29755565370);
+    c17: boolean <- refuses("lcm(-609357530710763, 53560847710)", math_int@lcm(0 - 609357530710763, 53560847710));
+    c18: boolean <- gives("lcm(708660097, 122909178)", math_int@lcm(708660097, 122909178), 3899047853694);
+    c19: boolean <- refuses("lcm(-23031232, -2163349940489574492)", math_int@lcm(0 - 23031232, 0 - 2163349940489574492));
+    c20: boolean <- gives("lcm(31594212, -6421896)", math_int@lcm(31594212, 0 - 6421896), 144511925688);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_lcm_4() -> boolean {
+    c1: boolean <- refuses("lcm(3746232229671765, 103943920702)", math_int@lcm(3746232229671765, 103943920702));
+    c2: boolean <- gives("lcm(-149196285, -78528555)", math_int@lcm(0 - 149196285, 0 - 78528555), 1617138533115);
+    c3: boolean <- refuses("lcm(-333, -8845635004584095459)", math_int@lcm(0 - 333, 0 - 8845635004584095459));
+    c4: boolean <- gives("lcm(-568805070, -20929050)", math_int@lcm(0 - 568805070, 0 - 20929050), 25596228150);
+    c5: boolean <- refuses("lcm(-244228622079304176, -10909)", math_int@lcm(0 - 244228622079304176, 0 - 10909));
+    c6: boolean <- gives("lcm(327258129, 930360766)", math_int@lcm(327258129, 930360766), 10653561131466);
+    c7: boolean <- gives("lcm(7004, -14322454210)", math_int@lcm(7004, 0 - 14322454210), 50157234643420);
+    c8: boolean <- gives("lcm(-243489546, -155203254)", math_int@lcm(0 - 243489546, 0 - 155203254), 2502342064242);
+    c9: boolean <- gives("lcm(345067, 87314)", math_int@lcm(345067, 87314), 30129180038);
+    c10: boolean <- gives("lcm(-353993370, -136611330)", math_int@lcm(0 - 353993370, 0 - 136611330), 1390839950730);
+    c11: boolean <- refuses("lcm(-386877498774803790, 522140371)", math_int@lcm(0 - 386877498774803790, 522140371));
+    c12: boolean <- gives("lcm(854834464, -84098564)", math_int@lcm(854834464, 0 - 84098564), 2502100476128);
+    c13: boolean <- gives("lcm(3037000499, 3037000500)", math_int@lcm(3037000499, 3037000500), 9223372033963249500);
+    c14: boolean <- refuses("lcm(3037000500, 3037000501)", math_int@lcm(3037000500, 3037000501));
+    c15: boolean <- gives("lcm(-3037000499, 3037000500)", math_int@lcm(0 - 3037000499, 3037000500), 9223372033963249500);
+    c16: boolean <- gives("lcm(INT64_MAX, 7)", math_int@lcm(9223372036854775807, 7), 9223372036854775807);
+    c17: boolean <- refuses("lcm(INT64_MAX, 2)", math_int@lcm(9223372036854775807, 2));
+    c18: boolean <- gives("lcm(4611686018427387904, 2305843009213693952)", math_int@lcm(4611686018427387904, 2305843009213693952), 4611686018427387904);
+    c19: boolean <- refuses("lcm(4611686018427387904, 3)", math_int@lcm(4611686018427387904, 3));
+    c20: boolean <- gives("lcm(1099511627776, 4782969)", math_int@lcm(1099511627776, 4782969), 5258930030792146944);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_lcm_5() -> boolean {
+    c1: boolean <- refuses("lcm(7540113804746346429, 4660046610375530309)", math_int@lcm(7540113804746346429, 4660046610375530309));
+    c1
+}
+
+fn test_checked_abs_1() -> boolean {
+    c1: boolean <- refuses("checked_abs(INT64_MIN)", math_int@checked_abs(int64_min()));
+    c2: boolean <- gives("checked_abs(-9223372036854775807)", math_int@checked_abs(0 - 9223372036854775807), 9223372036854775807);
+    c3: boolean <- gives("checked_abs(-2)", math_int@checked_abs(0 - 2), 2);
+    c4: boolean <- gives("checked_abs(-1)", math_int@checked_abs(0 - 1), 1);
+    c5: boolean <- gives("checked_abs(0)", math_int@checked_abs(0), 0);
+    c6: boolean <- gives("checked_abs(1)", math_int@checked_abs(1), 1);
+    c7: boolean <- gives("checked_abs(2)", math_int@checked_abs(2), 2);
+    c8: boolean <- gives("checked_abs(9223372036854775806)", math_int@checked_abs(9223372036854775806), 9223372036854775806);
+    c9: boolean <- gives("checked_abs(INT64_MAX)", math_int@checked_abs(9223372036854775807), 9223372036854775807);
+    c10: boolean <- gives("checked_abs(7)", math_int@checked_abs(7), 7);
+    c11: boolean <- gives("checked_abs(-7)", math_int@checked_abs(0 - 7), 7);
+    c12: boolean <- gives("checked_abs(15)", math_int@checked_abs(15), 15);
+    c13: boolean <- gives("checked_abs(3434593)", math_int@checked_abs(3434593), 3434593);
+    c14: boolean <- gives("checked_abs(-8167752825938)", math_int@checked_abs(0 - 8167752825938), 8167752825938);
+    c15: boolean <- gives("checked_abs(-68)", math_int@checked_abs(0 - 68), 68);
+    c16: boolean <- gives("checked_abs(10760205909460)", math_int@checked_abs(10760205909460), 10760205909460);
+    c17: boolean <- gives("checked_abs(-201226632933)", math_int@checked_abs(0 - 201226632933), 201226632933);
+    c18: boolean <- gives("checked_abs(52)", math_int@checked_abs(52), 52);
+    c19: boolean <- gives("checked_abs(-1514)", math_int@checked_abs(0 - 1514), 1514);
+    c20: boolean <- gives("checked_abs(-904328376)", math_int@checked_abs(0 - 904328376), 904328376);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_abs_2() -> boolean {
+    c1: boolean <- gives("checked_abs(-1693476)", math_int@checked_abs(0 - 1693476), 1693476);
+    c2: boolean <- gives("checked_abs(854396725940668061)", math_int@checked_abs(854396725940668061), 854396725940668061);
+    c1 and c2
+}
+
+fn test_checked_neg_1() -> boolean {
+    c1: boolean <- refuses("checked_neg(INT64_MIN)", math_int@checked_neg(int64_min()));
+    c2: boolean <- gives("checked_neg(-9223372036854775807)", math_int@checked_neg(0 - 9223372036854775807), 9223372036854775807);
+    c3: boolean <- gives("checked_neg(-2)", math_int@checked_neg(0 - 2), 2);
+    c4: boolean <- gives("checked_neg(-1)", math_int@checked_neg(0 - 1), 1);
+    c5: boolean <- gives("checked_neg(0)", math_int@checked_neg(0), 0);
+    c6: boolean <- gives("checked_neg(1)", math_int@checked_neg(1), 0 - 1);
+    c7: boolean <- gives("checked_neg(2)", math_int@checked_neg(2), 0 - 2);
+    c8: boolean <- gives("checked_neg(9223372036854775806)", math_int@checked_neg(9223372036854775806), 0 - 9223372036854775806);
+    c9: boolean <- gives("checked_neg(INT64_MAX)", math_int@checked_neg(9223372036854775807), 0 - 9223372036854775807);
+    c10: boolean <- gives("checked_neg(7)", math_int@checked_neg(7), 0 - 7);
+    c11: boolean <- gives("checked_neg(-7)", math_int@checked_neg(0 - 7), 7);
+    c12: boolean <- gives("checked_neg(71145840311051)", math_int@checked_neg(71145840311051), 0 - 71145840311051);
+    c13: boolean <- gives("checked_neg(1446881)", math_int@checked_neg(1446881), 0 - 1446881);
+    c14: boolean <- gives("checked_neg(-3110352074565)", math_int@checked_neg(0 - 3110352074565), 3110352074565);
+    c15: boolean <- gives("checked_neg(26324525)", math_int@checked_neg(26324525), 0 - 26324525);
+    c16: boolean <- gives("checked_neg(-435023)", math_int@checked_neg(0 - 435023), 435023);
+    c17: boolean <- gives("checked_neg(194076750005)", math_int@checked_neg(194076750005), 0 - 194076750005);
+    c18: boolean <- gives("checked_neg(3915472704666992645)", math_int@checked_neg(3915472704666992645), 0 - 3915472704666992645);
+    c19: boolean <- gives("checked_neg(114)", math_int@checked_neg(114), 0 - 114);
+    c20: boolean <- gives("checked_neg(-75207)", math_int@checked_neg(0 - 75207), 75207);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_neg_2() -> boolean {
+    c1: boolean <- gives("checked_neg(4220052558560502788)", math_int@checked_neg(4220052558560502788), 0 - 4220052558560502788);
+    c2: boolean <- gives("checked_neg(2910958871666595)", math_int@checked_neg(2910958871666595), 0 - 2910958871666595);
+    c3: boolean <- gives("checked_neg(156)", math_int@checked_neg(156), 0 - 156);
+    c1 and c2 and c3
+}
+
+fn test_checked_add_1() -> boolean {
+    c1: boolean <- refuses("checked_add(INT64_MIN, INT64_MIN)", math_int@checked_add(int64_min(), int64_min()));
+    c2: boolean <- refuses("checked_add(INT64_MIN, -9223372036854775807)", math_int@checked_add(int64_min(), 0 - 9223372036854775807));
+    c3: boolean <- refuses("checked_add(INT64_MIN, -1)", math_int@checked_add(int64_min(), 0 - 1));
+    c4: boolean <- gives("checked_add(INT64_MIN, 0)", math_int@checked_add(int64_min(), 0), int64_min());
+    c5: boolean <- gives("checked_add(INT64_MIN, 1)", math_int@checked_add(int64_min(), 1), 0 - 9223372036854775807);
+    c6: boolean <- gives("checked_add(INT64_MIN, INT64_MAX)", math_int@checked_add(int64_min(), 9223372036854775807), 0 - 1);
+    c7: boolean <- refuses("checked_add(-9223372036854775807, INT64_MIN)", math_int@checked_add(0 - 9223372036854775807, int64_min()));
+    c8: boolean <- refuses("checked_add(-9223372036854775807, -9223372036854775807)", math_int@checked_add(0 - 9223372036854775807, 0 - 9223372036854775807));
+    c9: boolean <- gives("checked_add(-9223372036854775807, -1)", math_int@checked_add(0 - 9223372036854775807, 0 - 1), int64_min());
+    c10: boolean <- gives("checked_add(-9223372036854775807, 0)", math_int@checked_add(0 - 9223372036854775807, 0), 0 - 9223372036854775807);
+    c11: boolean <- gives("checked_add(-9223372036854775807, 1)", math_int@checked_add(0 - 9223372036854775807, 1), 0 - 9223372036854775806);
+    c12: boolean <- gives("checked_add(-9223372036854775807, INT64_MAX)", math_int@checked_add(0 - 9223372036854775807, 9223372036854775807), 0);
+    c13: boolean <- refuses("checked_add(-1, INT64_MIN)", math_int@checked_add(0 - 1, int64_min()));
+    c14: boolean <- gives("checked_add(-1, -9223372036854775807)", math_int@checked_add(0 - 1, 0 - 9223372036854775807), int64_min());
+    c15: boolean <- gives("checked_add(-1, -1)", math_int@checked_add(0 - 1, 0 - 1), 0 - 2);
+    c16: boolean <- gives("checked_add(-1, 0)", math_int@checked_add(0 - 1, 0), 0 - 1);
+    c17: boolean <- gives("checked_add(-1, 1)", math_int@checked_add(0 - 1, 1), 0);
+    c18: boolean <- gives("checked_add(-1, INT64_MAX)", math_int@checked_add(0 - 1, 9223372036854775807), 9223372036854775806);
+    c19: boolean <- gives("checked_add(0, INT64_MIN)", math_int@checked_add(0, int64_min()), int64_min());
+    c20: boolean <- gives("checked_add(0, -9223372036854775807)", math_int@checked_add(0, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_add_2() -> boolean {
+    c1: boolean <- gives("checked_add(0, -1)", math_int@checked_add(0, 0 - 1), 0 - 1);
+    c2: boolean <- gives("checked_add(0, 0)", math_int@checked_add(0, 0), 0);
+    c3: boolean <- gives("checked_add(0, 1)", math_int@checked_add(0, 1), 1);
+    c4: boolean <- gives("checked_add(0, INT64_MAX)", math_int@checked_add(0, 9223372036854775807), 9223372036854775807);
+    c5: boolean <- gives("checked_add(1, INT64_MIN)", math_int@checked_add(1, int64_min()), 0 - 9223372036854775807);
+    c6: boolean <- gives("checked_add(1, -9223372036854775807)", math_int@checked_add(1, 0 - 9223372036854775807), 0 - 9223372036854775806);
+    c7: boolean <- gives("checked_add(1, -1)", math_int@checked_add(1, 0 - 1), 0);
+    c8: boolean <- gives("checked_add(1, 0)", math_int@checked_add(1, 0), 1);
+    c9: boolean <- gives("checked_add(1, 1)", math_int@checked_add(1, 1), 2);
+    c10: boolean <- refuses("checked_add(1, INT64_MAX)", math_int@checked_add(1, 9223372036854775807));
+    c11: boolean <- gives("checked_add(INT64_MAX, INT64_MIN)", math_int@checked_add(9223372036854775807, int64_min()), 0 - 1);
+    c12: boolean <- gives("checked_add(INT64_MAX, -9223372036854775807)", math_int@checked_add(9223372036854775807, 0 - 9223372036854775807), 0);
+    c13: boolean <- gives("checked_add(INT64_MAX, -1)", math_int@checked_add(9223372036854775807, 0 - 1), 9223372036854775806);
+    c14: boolean <- gives("checked_add(INT64_MAX, 0)", math_int@checked_add(9223372036854775807, 0), 9223372036854775807);
+    c15: boolean <- refuses("checked_add(INT64_MAX, 1)", math_int@checked_add(9223372036854775807, 1));
+    c16: boolean <- refuses("checked_add(INT64_MAX, INT64_MAX)", math_int@checked_add(9223372036854775807, 9223372036854775807));
+    c17: boolean <- gives("checked_add(7, 2)", math_int@checked_add(7, 2), 9);
+    c18: boolean <- gives("checked_add(-7, 2)", math_int@checked_add(0 - 7, 2), 0 - 5);
+    c19: boolean <- gives("checked_add(7, -2)", math_int@checked_add(7, 0 - 2), 5);
+    c20: boolean <- gives("checked_add(-7, -2)", math_int@checked_add(0 - 7, 0 - 2), 0 - 9);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_add_3() -> boolean {
+    c1: boolean <- gives("checked_add(6, 3)", math_int@checked_add(6, 3), 9);
+    c2: boolean <- gives("checked_add(-6, 3)", math_int@checked_add(0 - 6, 3), 0 - 3);
+    c3: boolean <- gives("checked_add(6, -3)", math_int@checked_add(6, 0 - 3), 3);
+    c4: boolean <- gives("checked_add(-6, -3)", math_int@checked_add(0 - 6, 0 - 3), 0 - 9);
+    c5: boolean <- gives("checked_add(12, 18)", math_int@checked_add(12, 18), 30);
+    c6: boolean <- gives("checked_add(-12, 18)", math_int@checked_add(0 - 12, 18), 6);
+    c7: boolean <- gives("checked_add(4, 6)", math_int@checked_add(4, 6), 10);
+    c8: boolean <- gives("checked_add(21, 14)", math_int@checked_add(21, 14), 35);
+    c9: boolean <- gives("checked_add(43, 8607736886027549)", math_int@checked_add(43, 8607736886027549), 8607736886027592);
+    c10: boolean <- gives("checked_add(314956660, 753520885)", math_int@checked_add(314956660, 753520885), 1068477545);
+    c11: boolean <- gives("checked_add(-238868920364880, 13432)", math_int@checked_add(0 - 238868920364880, 13432), 0 - 238868920351448);
+    c12: boolean <- gives("checked_add(188001435, 27293350)", math_int@checked_add(188001435, 27293350), 215294785);
+    c13: boolean <- gives("checked_add(771, 37230)", math_int@checked_add(771, 37230), 38001);
+    c14: boolean <- gives("checked_add(389095000, -285239986)", math_int@checked_add(389095000, 0 - 285239986), 103855014);
+    c15: boolean <- gives("checked_add(44875433740719, -53635999755001)", math_int@checked_add(44875433740719, 0 - 53635999755001), 0 - 8760566014282);
+    c16: boolean <- gives("checked_add(-7405038, -5726574)", math_int@checked_add(0 - 7405038, 0 - 5726574), 0 - 13131612);
+    c17: boolean <- gives("checked_add(60217801587104, -350542596210)", math_int@checked_add(60217801587104, 0 - 350542596210), 59867258990894);
+    c18: boolean <- gives("checked_add(-256759672, -35394528)", math_int@checked_add(0 - 256759672, 0 - 35394528), 0 - 292154200);
+    c19: boolean <- gives("checked_add(-211123434170472, -1192)", math_int@checked_add(0 - 211123434170472, 0 - 1192), 0 - 211123434171664);
+    c20: boolean <- gives("checked_add(-501785710, -492251840)", math_int@checked_add(0 - 501785710, 0 - 492251840), 0 - 994037550);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_add_4() -> boolean {
+    c1: boolean <- gives("checked_add(1087392101732599, 2026039)", math_int@checked_add(1087392101732599, 2026039), 1087392103758638);
+    c2: boolean <- gives("checked_add(-10725671, -129585643)", math_int@checked_add(0 - 10725671, 0 - 129585643), 0 - 140311314);
+    c3: boolean <- gives("checked_add(43650, 11045939961)", math_int@checked_add(43650, 11045939961), 11045983611);
+    c4: boolean <- gives("checked_add(-182846764, 142291224)", math_int@checked_add(0 - 182846764, 142291224), 0 - 40555540);
+    c5: boolean <- gives("checked_add(5284032423679, -1269282576255)", math_int@checked_add(5284032423679, 0 - 1269282576255), 4014749847424);
+    c6: boolean <- gives("checked_add(132038896, 112903122)", math_int@checked_add(132038896, 112903122), 244942018);
+    c7: boolean <- gives("checked_add(62048, -441097878188)", math_int@checked_add(62048, 0 - 441097878188), 0 - 441097816140);
+    c8: boolean <- gives("checked_add(-16677766, 114232734)", math_int@checked_add(0 - 16677766, 114232734), 97554968);
+    c9: boolean <- gives("checked_add(-2, -18607897)", math_int@checked_add(0 - 2, 0 - 18607897), 0 - 18607899);
+    c10: boolean <- gives("checked_add(15780291, 4161231)", math_int@checked_add(15780291, 4161231), 19941522);
+    c11: boolean <- gives("checked_add(-960411, 238187882640159)", math_int@checked_add(0 - 960411, 238187882640159), 238187881679748);
+    c12: boolean <- gives("checked_add(-111507082, -251630626)", math_int@checked_add(0 - 111507082, 0 - 251630626), 0 - 363137708);
+    c13: boolean <- gives("checked_add(-96, -9223372036854775712)", math_int@checked_add(0 - 96, 0 - 9223372036854775712), int64_min());
+    c14: boolean <- refuses("checked_add(-10473438287, -9223372026381337522)", math_int@checked_add(0 - 10473438287, 0 - 9223372026381337522));
+    c15: boolean <- refuses("checked_add(-358, -9223372036854775451)", math_int@checked_add(0 - 358, 0 - 9223372036854775451));
+    c16: boolean <- gives("checked_add(-777890932006038079, -8445481104848737729)", math_int@checked_add(0 - 777890932006038079, 0 - 8445481104848737729), int64_min());
+    c17: boolean <- gives("checked_add(-40880237101638413, -9182491799753137394)", math_int@checked_add(0 - 40880237101638413, 0 - 9182491799753137394), 0 - 9223372036854775807);
+    c18: boolean <- gives("checked_add(-1471213312829863, -9221900823541945944)", math_int@checked_add(0 - 1471213312829863, 0 - 9221900823541945944), 0 - 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18
+}
+
+fn test_checked_sub_1() -> boolean {
+    c1: boolean <- gives("checked_sub(INT64_MIN, INT64_MIN)", math_int@checked_sub(int64_min(), int64_min()), 0);
+    c2: boolean <- gives("checked_sub(INT64_MIN, -9223372036854775807)", math_int@checked_sub(int64_min(), 0 - 9223372036854775807), 0 - 1);
+    c3: boolean <- gives("checked_sub(INT64_MIN, -1)", math_int@checked_sub(int64_min(), 0 - 1), 0 - 9223372036854775807);
+    c4: boolean <- gives("checked_sub(INT64_MIN, 0)", math_int@checked_sub(int64_min(), 0), int64_min());
+    c5: boolean <- refuses("checked_sub(INT64_MIN, 1)", math_int@checked_sub(int64_min(), 1));
+    c6: boolean <- refuses("checked_sub(INT64_MIN, INT64_MAX)", math_int@checked_sub(int64_min(), 9223372036854775807));
+    c7: boolean <- gives("checked_sub(-9223372036854775807, INT64_MIN)", math_int@checked_sub(0 - 9223372036854775807, int64_min()), 1);
+    c8: boolean <- gives("checked_sub(-9223372036854775807, -9223372036854775807)", math_int@checked_sub(0 - 9223372036854775807, 0 - 9223372036854775807), 0);
+    c9: boolean <- gives("checked_sub(-9223372036854775807, -1)", math_int@checked_sub(0 - 9223372036854775807, 0 - 1), 0 - 9223372036854775806);
+    c10: boolean <- gives("checked_sub(-9223372036854775807, 0)", math_int@checked_sub(0 - 9223372036854775807, 0), 0 - 9223372036854775807);
+    c11: boolean <- gives("checked_sub(-9223372036854775807, 1)", math_int@checked_sub(0 - 9223372036854775807, 1), int64_min());
+    c12: boolean <- refuses("checked_sub(-9223372036854775807, INT64_MAX)", math_int@checked_sub(0 - 9223372036854775807, 9223372036854775807));
+    c13: boolean <- gives("checked_sub(-1, INT64_MIN)", math_int@checked_sub(0 - 1, int64_min()), 9223372036854775807);
+    c14: boolean <- gives("checked_sub(-1, -9223372036854775807)", math_int@checked_sub(0 - 1, 0 - 9223372036854775807), 9223372036854775806);
+    c15: boolean <- gives("checked_sub(-1, -1)", math_int@checked_sub(0 - 1, 0 - 1), 0);
+    c16: boolean <- gives("checked_sub(-1, 0)", math_int@checked_sub(0 - 1, 0), 0 - 1);
+    c17: boolean <- gives("checked_sub(-1, 1)", math_int@checked_sub(0 - 1, 1), 0 - 2);
+    c18: boolean <- gives("checked_sub(-1, INT64_MAX)", math_int@checked_sub(0 - 1, 9223372036854775807), int64_min());
+    c19: boolean <- refuses("checked_sub(0, INT64_MIN)", math_int@checked_sub(0, int64_min()));
+    c20: boolean <- gives("checked_sub(0, -9223372036854775807)", math_int@checked_sub(0, 0 - 9223372036854775807), 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_sub_2() -> boolean {
+    c1: boolean <- gives("checked_sub(0, -1)", math_int@checked_sub(0, 0 - 1), 1);
+    c2: boolean <- gives("checked_sub(0, 0)", math_int@checked_sub(0, 0), 0);
+    c3: boolean <- gives("checked_sub(0, 1)", math_int@checked_sub(0, 1), 0 - 1);
+    c4: boolean <- gives("checked_sub(0, INT64_MAX)", math_int@checked_sub(0, 9223372036854775807), 0 - 9223372036854775807);
+    c5: boolean <- refuses("checked_sub(1, INT64_MIN)", math_int@checked_sub(1, int64_min()));
+    c6: boolean <- refuses("checked_sub(1, -9223372036854775807)", math_int@checked_sub(1, 0 - 9223372036854775807));
+    c7: boolean <- gives("checked_sub(1, -1)", math_int@checked_sub(1, 0 - 1), 2);
+    c8: boolean <- gives("checked_sub(1, 0)", math_int@checked_sub(1, 0), 1);
+    c9: boolean <- gives("checked_sub(1, 1)", math_int@checked_sub(1, 1), 0);
+    c10: boolean <- gives("checked_sub(1, INT64_MAX)", math_int@checked_sub(1, 9223372036854775807), 0 - 9223372036854775806);
+    c11: boolean <- refuses("checked_sub(INT64_MAX, INT64_MIN)", math_int@checked_sub(9223372036854775807, int64_min()));
+    c12: boolean <- refuses("checked_sub(INT64_MAX, -9223372036854775807)", math_int@checked_sub(9223372036854775807, 0 - 9223372036854775807));
+    c13: boolean <- refuses("checked_sub(INT64_MAX, -1)", math_int@checked_sub(9223372036854775807, 0 - 1));
+    c14: boolean <- gives("checked_sub(INT64_MAX, 0)", math_int@checked_sub(9223372036854775807, 0), 9223372036854775807);
+    c15: boolean <- gives("checked_sub(INT64_MAX, 1)", math_int@checked_sub(9223372036854775807, 1), 9223372036854775806);
+    c16: boolean <- gives("checked_sub(INT64_MAX, INT64_MAX)", math_int@checked_sub(9223372036854775807, 9223372036854775807), 0);
+    c17: boolean <- gives("checked_sub(7, 2)", math_int@checked_sub(7, 2), 5);
+    c18: boolean <- gives("checked_sub(-7, 2)", math_int@checked_sub(0 - 7, 2), 0 - 9);
+    c19: boolean <- gives("checked_sub(7, -2)", math_int@checked_sub(7, 0 - 2), 9);
+    c20: boolean <- gives("checked_sub(-7, -2)", math_int@checked_sub(0 - 7, 0 - 2), 0 - 5);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_sub_3() -> boolean {
+    c1: boolean <- gives("checked_sub(6, 3)", math_int@checked_sub(6, 3), 3);
+    c2: boolean <- gives("checked_sub(-6, 3)", math_int@checked_sub(0 - 6, 3), 0 - 9);
+    c3: boolean <- gives("checked_sub(6, -3)", math_int@checked_sub(6, 0 - 3), 9);
+    c4: boolean <- gives("checked_sub(-6, -3)", math_int@checked_sub(0 - 6, 0 - 3), 0 - 3);
+    c5: boolean <- gives("checked_sub(12, 18)", math_int@checked_sub(12, 18), 0 - 6);
+    c6: boolean <- gives("checked_sub(-12, 18)", math_int@checked_sub(0 - 12, 18), 0 - 30);
+    c7: boolean <- gives("checked_sub(4, 6)", math_int@checked_sub(4, 6), 0 - 2);
+    c8: boolean <- gives("checked_sub(21, 14)", math_int@checked_sub(21, 14), 7);
+    c9: boolean <- gives("checked_sub(-2512508492988, 3147932864434)", math_int@checked_sub(0 - 2512508492988, 3147932864434), 0 - 5660441357422);
+    c10: boolean <- gives("checked_sub(-163654425, 238847994)", math_int@checked_sub(0 - 163654425, 238847994), 0 - 402502419);
+    c11: boolean <- gives("checked_sub(91217, -26233)", math_int@checked_sub(91217, 0 - 26233), 117450);
+    c12: boolean <- gives("checked_sub(-188509715, 192189815)", math_int@checked_sub(0 - 188509715, 192189815), 0 - 380699530);
+    c13: boolean <- gives("checked_sub(-293046642730, -931855535)", math_int@checked_sub(0 - 293046642730, 0 - 931855535), 0 - 292114787195);
+    c14: boolean <- gives("checked_sub(-473064020, 109288916)", math_int@checked_sub(0 - 473064020, 109288916), 0 - 582352936);
+    c15: boolean <- gives("checked_sub(228307, -429204976)", math_int@checked_sub(228307, 0 - 429204976), 429433283);
+    c16: boolean <- gives("checked_sub(188628825, -37323900)", math_int@checked_sub(188628825, 0 - 37323900), 225952725);
+    c17: boolean <- gives("checked_sub(382, 616069)", math_int@checked_sub(382, 616069), 0 - 615687);
+    c18: boolean <- gives("checked_sub(553293180, 615929688)", math_int@checked_sub(553293180, 615929688), 0 - 62636508);
+    c19: boolean <- gives("checked_sub(701, -6343175172148974373)", math_int@checked_sub(701, 0 - 6343175172148974373), 6343175172148975074);
+    c20: boolean <- gives("checked_sub(65637918, -74849724)", math_int@checked_sub(65637918, 0 - 74849724), 140487642);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_sub_4() -> boolean {
+    c1: boolean <- gives("checked_sub(865472175749, 68352285732)", math_int@checked_sub(865472175749, 68352285732), 797119890017);
+    c2: boolean <- gives("checked_sub(947733220, -409154064)", math_int@checked_sub(947733220, 0 - 409154064), 1356887284);
+    c3: boolean <- gives("checked_sub(476456113578, 72035149)", math_int@checked_sub(476456113578, 72035149), 476384078429);
+    c4: boolean <- gives("checked_sub(-102682200, 17292840)", math_int@checked_sub(0 - 102682200, 17292840), 0 - 119975040);
+    c5: boolean <- gives("checked_sub(2530654, 23106)", math_int@checked_sub(2530654, 23106), 2507548);
+    c6: boolean <- gives("checked_sub(-305782996, 666681200)", math_int@checked_sub(0 - 305782996, 666681200), 0 - 972464196);
+    c7: boolean <- gives("checked_sub(1773, -52)", math_int@checked_sub(1773, 0 - 52), 1825);
+    c8: boolean <- gives("checked_sub(-267120854, 291546164)", math_int@checked_sub(0 - 267120854, 291546164), 0 - 558667018);
+    c9: boolean <- gives("checked_sub(2058083, -794784619706725323)", math_int@checked_sub(2058083, 0 - 794784619706725323), 794784619708783406);
+    c10: boolean <- gives("checked_sub(-644182084, -744208972)", math_int@checked_sub(0 - 644182084, 0 - 744208972), 100026888);
+    c11: boolean <- gives("checked_sub(59, -15)", math_int@checked_sub(59, 0 - 15), 74);
+    c12: boolean <- gives("checked_sub(129277371, -106512714)", math_int@checked_sub(129277371, 0 - 106512714), 235790085);
+    c13: boolean <- gives("checked_sub(-96, 9223372036854775712)", math_int@checked_sub(0 - 96, 9223372036854775712), int64_min());
+    c14: boolean <- refuses("checked_sub(-10473438287, 9223372026381337522)", math_int@checked_sub(0 - 10473438287, 9223372026381337522));
+    c15: boolean <- gives("checked_sub(-358, 9223372036854775449)", math_int@checked_sub(0 - 358, 9223372036854775449), 0 - 9223372036854775807);
+    c16: boolean <- refuses("checked_sub(-777890932006038079, 8445481104848737730)", math_int@checked_sub(0 - 777890932006038079, 8445481104848737730));
+    c17: boolean <- gives("checked_sub(-40880237101638413, 9182491799753137394)", math_int@checked_sub(0 - 40880237101638413, 9182491799753137394), 0 - 9223372036854775807);
+    c18: boolean <- refuses("checked_sub(-1471213312829863, 9221900823541945946)", math_int@checked_sub(0 - 1471213312829863, 9221900823541945946));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18
+}
+
+fn test_checked_mul_1() -> boolean {
+    c1: boolean <- refuses("checked_mul(INT64_MIN, INT64_MIN)", math_int@checked_mul(int64_min(), int64_min()));
+    c2: boolean <- refuses("checked_mul(INT64_MIN, -9223372036854775807)", math_int@checked_mul(int64_min(), 0 - 9223372036854775807));
+    c3: boolean <- refuses("checked_mul(INT64_MIN, -1)", math_int@checked_mul(int64_min(), 0 - 1));
+    c4: boolean <- gives("checked_mul(INT64_MIN, 0)", math_int@checked_mul(int64_min(), 0), 0);
+    c5: boolean <- gives("checked_mul(INT64_MIN, 1)", math_int@checked_mul(int64_min(), 1), int64_min());
+    c6: boolean <- refuses("checked_mul(INT64_MIN, INT64_MAX)", math_int@checked_mul(int64_min(), 9223372036854775807));
+    c7: boolean <- refuses("checked_mul(-9223372036854775807, INT64_MIN)", math_int@checked_mul(0 - 9223372036854775807, int64_min()));
+    c8: boolean <- refuses("checked_mul(-9223372036854775807, -9223372036854775807)", math_int@checked_mul(0 - 9223372036854775807, 0 - 9223372036854775807));
+    c9: boolean <- gives("checked_mul(-9223372036854775807, -1)", math_int@checked_mul(0 - 9223372036854775807, 0 - 1), 9223372036854775807);
+    c10: boolean <- gives("checked_mul(-9223372036854775807, 0)", math_int@checked_mul(0 - 9223372036854775807, 0), 0);
+    c11: boolean <- gives("checked_mul(-9223372036854775807, 1)", math_int@checked_mul(0 - 9223372036854775807, 1), 0 - 9223372036854775807);
+    c12: boolean <- refuses("checked_mul(-9223372036854775807, INT64_MAX)", math_int@checked_mul(0 - 9223372036854775807, 9223372036854775807));
+    c13: boolean <- refuses("checked_mul(-1, INT64_MIN)", math_int@checked_mul(0 - 1, int64_min()));
+    c14: boolean <- gives("checked_mul(-1, -9223372036854775807)", math_int@checked_mul(0 - 1, 0 - 9223372036854775807), 9223372036854775807);
+    c15: boolean <- gives("checked_mul(-1, -1)", math_int@checked_mul(0 - 1, 0 - 1), 1);
+    c16: boolean <- gives("checked_mul(-1, 0)", math_int@checked_mul(0 - 1, 0), 0);
+    c17: boolean <- gives("checked_mul(-1, 1)", math_int@checked_mul(0 - 1, 1), 0 - 1);
+    c18: boolean <- gives("checked_mul(-1, INT64_MAX)", math_int@checked_mul(0 - 1, 9223372036854775807), 0 - 9223372036854775807);
+    c19: boolean <- gives("checked_mul(0, INT64_MIN)", math_int@checked_mul(0, int64_min()), 0);
+    c20: boolean <- gives("checked_mul(0, -9223372036854775807)", math_int@checked_mul(0, 0 - 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_mul_2() -> boolean {
+    c1: boolean <- gives("checked_mul(0, -1)", math_int@checked_mul(0, 0 - 1), 0);
+    c2: boolean <- gives("checked_mul(0, 0)", math_int@checked_mul(0, 0), 0);
+    c3: boolean <- gives("checked_mul(0, 1)", math_int@checked_mul(0, 1), 0);
+    c4: boolean <- gives("checked_mul(0, INT64_MAX)", math_int@checked_mul(0, 9223372036854775807), 0);
+    c5: boolean <- gives("checked_mul(1, INT64_MIN)", math_int@checked_mul(1, int64_min()), int64_min());
+    c6: boolean <- gives("checked_mul(1, -9223372036854775807)", math_int@checked_mul(1, 0 - 9223372036854775807), 0 - 9223372036854775807);
+    c7: boolean <- gives("checked_mul(1, -1)", math_int@checked_mul(1, 0 - 1), 0 - 1);
+    c8: boolean <- gives("checked_mul(1, 0)", math_int@checked_mul(1, 0), 0);
+    c9: boolean <- gives("checked_mul(1, 1)", math_int@checked_mul(1, 1), 1);
+    c10: boolean <- gives("checked_mul(1, INT64_MAX)", math_int@checked_mul(1, 9223372036854775807), 9223372036854775807);
+    c11: boolean <- refuses("checked_mul(INT64_MAX, INT64_MIN)", math_int@checked_mul(9223372036854775807, int64_min()));
+    c12: boolean <- refuses("checked_mul(INT64_MAX, -9223372036854775807)", math_int@checked_mul(9223372036854775807, 0 - 9223372036854775807));
+    c13: boolean <- gives("checked_mul(INT64_MAX, -1)", math_int@checked_mul(9223372036854775807, 0 - 1), 0 - 9223372036854775807);
+    c14: boolean <- gives("checked_mul(INT64_MAX, 0)", math_int@checked_mul(9223372036854775807, 0), 0);
+    c15: boolean <- gives("checked_mul(INT64_MAX, 1)", math_int@checked_mul(9223372036854775807, 1), 9223372036854775807);
+    c16: boolean <- refuses("checked_mul(INT64_MAX, INT64_MAX)", math_int@checked_mul(9223372036854775807, 9223372036854775807));
+    c17: boolean <- gives("checked_mul(7, 2)", math_int@checked_mul(7, 2), 14);
+    c18: boolean <- gives("checked_mul(-7, 2)", math_int@checked_mul(0 - 7, 2), 0 - 14);
+    c19: boolean <- gives("checked_mul(7, -2)", math_int@checked_mul(7, 0 - 2), 0 - 14);
+    c20: boolean <- gives("checked_mul(-7, -2)", math_int@checked_mul(0 - 7, 0 - 2), 14);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_mul_3() -> boolean {
+    c1: boolean <- gives("checked_mul(6, 3)", math_int@checked_mul(6, 3), 18);
+    c2: boolean <- gives("checked_mul(-6, 3)", math_int@checked_mul(0 - 6, 3), 0 - 18);
+    c3: boolean <- gives("checked_mul(6, -3)", math_int@checked_mul(6, 0 - 3), 0 - 18);
+    c4: boolean <- gives("checked_mul(-6, -3)", math_int@checked_mul(0 - 6, 0 - 3), 18);
+    c5: boolean <- gives("checked_mul(12, 18)", math_int@checked_mul(12, 18), 216);
+    c6: boolean <- gives("checked_mul(-12, 18)", math_int@checked_mul(0 - 12, 18), 0 - 216);
+    c7: boolean <- gives("checked_mul(4, 6)", math_int@checked_mul(4, 6), 24);
+    c8: boolean <- gives("checked_mul(21, 14)", math_int@checked_mul(21, 14), 294);
+    c9: boolean <- gives("checked_mul(13, 16571016)", math_int@checked_mul(13, 16571016), 215423208);
+    c10: boolean <- gives("checked_mul(400491, -543959199)", math_int@checked_mul(400491, 0 - 543959199), 0 - 217850763566709);
+    c11: boolean <- gives("checked_mul(-723, -6008193468)", math_int@checked_mul(0 - 723, 0 - 6008193468), 4343923877364);
+    c12: boolean <- gives("checked_mul(-61991892, -127967704)", math_int@checked_mul(0 - 61991892, 0 - 127967704), 7932960085855968);
+    c13: boolean <- gives("checked_mul(-4411548246, 10682322)", math_int@checked_mul(0 - 4411548246, 10682322), 0 - 47125578882307212);
+    c14: boolean <- gives("checked_mul(-3045798, -341717936)", math_int@checked_mul(0 - 3045798, 0 - 341717936), 1040803806032928);
+    c15: boolean <- refuses("checked_mul(-35662621021, 714236841664)", math_int@checked_mul(0 - 35662621021, 714236841664));
+    c16: boolean <- gives("checked_mul(-234388375, -264003467)", math_int@checked_mul(0 - 234388375, 0 - 264003467), 61879343624496125);
+    c17: boolean <- gives("checked_mul(-358800, 126)", math_int@checked_mul(0 - 358800, 126), 0 - 45208800);
+    c18: boolean <- gives("checked_mul(-11029305, -47907830)", math_int@checked_mul(0 - 11029305, 0 - 47907830), 528390068958150);
+    c19: boolean <- refuses("checked_mul(-687739177559, -1856612736444)", math_int@checked_mul(0 - 687739177559, 0 - 1856612736444));
+    c20: boolean <- gives("checked_mul(6986282, -22379974)", math_int@checked_mul(6986282, 0 - 22379974), 0 - 156352809516668);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_mul_4() -> boolean {
+    c1: boolean <- refuses("checked_mul(8035218571603, 10412659089437194)", math_int@checked_mul(8035218571603, 10412659089437194));
+    c2: boolean <- gives("checked_mul(130050892, 346463526)", math_int@checked_mul(130050892, 346463526), 45057890601765192);
+    c3: boolean <- refuses("checked_mul(-6140, 3051990712242668367)", math_int@checked_mul(0 - 6140, 3051990712242668367));
+    c4: boolean <- gives("checked_mul(-198935542, -615668631)", math_int@checked_mul(0 - 198935542, 0 - 615668631), 122478372800383002);
+    c5: boolean <- refuses("checked_mul(763391713663195, 41860354755314)", math_int@checked_mul(763391713663195, 41860354755314));
+    c6: boolean <- gives("checked_mul(-128390296, -150272392)", math_int@checked_mul(0 - 128390296, 0 - 150272392), 19293516889508032);
+    c7: boolean <- refuses("checked_mul(-2628733579, -21121248563614)", math_int@checked_mul(0 - 2628733579, 0 - 21121248563614));
+    c8: boolean <- gives("checked_mul(97021992, -149350626)", math_int@checked_mul(97021992, 0 - 149350626), 0 - 14490295240966992);
+    c9: boolean <- refuses("checked_mul(-38451804091012, 65331854)", math_int@checked_mul(0 - 38451804091012, 65331854));
+    c10: boolean <- gives("checked_mul(50770590, -194342277)", math_int@checked_mul(50770590, 0 - 194342277), 0 - 9866872065233430);
+    c11: boolean <- gives("checked_mul(-120353, -28)", math_int@checked_mul(0 - 120353, 0 - 28), 3369884);
+    c12: boolean <- gives("checked_mul(397298304, -594011556)", math_int@checked_mul(397298304, 0 - 594011556), 0 - 235999783755201024);
+    c13: boolean <- gives("checked_mul(-96, 96076792050570581)", math_int@checked_mul(0 - 96, 96076792050570581), 0 - 9223372036854775776);
+    c14: boolean <- gives("checked_mul(-10473438287, 880644137)", math_int@checked_mul(0 - 10473438287, 880644137), 0 - 9223372021677873319);
+    c15: boolean <- refuses("checked_mul(67580, -136480793679415)", math_int@checked_mul(67580, 0 - 136480793679415));
+    c16: boolean <- refuses("checked_mul(-11558, -798007616962691)", math_int@checked_mul(0 - 11558, 0 - 798007616962691));
+    c17: boolean <- refuses("checked_mul(-358, 25763609041493788)", math_int@checked_mul(0 - 358, 25763609041493788));
+    c18: boolean <- refuses("checked_mul(-777890932006038079, 12)", math_int@checked_mul(0 - 777890932006038079, 12));
+    c19: boolean <- gives("checked_mul(-24, -384307168202282325)", math_int@checked_mul(0 - 24, 0 - 384307168202282325), 9223372036854775800);
+    c20: boolean <- gives("checked_mul(-1, -9223372036854775806)", math_int@checked_mul(0 - 1, 0 - 9223372036854775806), 9223372036854775806);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_checked_mul_5() -> boolean {
+    c1: boolean <- refuses("checked_mul(-40880237101638413, 226)", math_int@checked_mul(0 - 40880237101638413, 226));
+    c2: boolean <- refuses("checked_mul(-1471213312829863, 6270)", math_int@checked_mul(0 - 1471213312829863, 6270));
+    c3: boolean <- refuses("checked_mul(-57956680338, -159142519)", math_int@checked_mul(0 - 57956680338, 0 - 159142519));
+    c4: boolean <- gives("checked_mul(4294967296, -2147483648)", math_int@checked_mul(4294967296, 0 - 2147483648), int64_min());
+    c5: boolean <- refuses("checked_mul(4294967296, 2147483648)", math_int@checked_mul(4294967296, 2147483648));
+    c6: boolean <- refuses("checked_mul(-4294967296, -2147483648)", math_int@checked_mul(0 - 4294967296, 0 - 2147483648));
+    c7: boolean <- gives("checked_mul(3037000499, 3037000499)", math_int@checked_mul(3037000499, 3037000499), 9223372030926249001);
+    c8: boolean <- refuses("checked_mul(3037000500, 3037000500)", math_int@checked_mul(3037000500, 3037000500));
+    c9: boolean <- refuses("checked_mul(-3037000500, 3037000500)", math_int@checked_mul(0 - 3037000500, 3037000500));
+    c10: boolean <- refuses("checked_mul(4611686018427387904, 2)", math_int@checked_mul(4611686018427387904, 2));
+    c11: boolean <- gives("checked_mul(4611686018427387904, -2)", math_int@checked_mul(4611686018427387904, 0 - 2), int64_min());
+    c12: boolean <- gives("checked_mul(-4611686018427387904, 2)", math_int@checked_mul(0 - 4611686018427387904, 2), int64_min());
+    c13: boolean <- refuses("checked_mul(-4611686018427387904, -2)", math_int@checked_mul(0 - 4611686018427387904, 0 - 2));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13
+}
+
+fn test_pow_1() -> boolean {
+    c1: boolean <- refuses("pow(INT64_MIN, INT64_MIN)", math_int@pow(int64_min(), int64_min()));
+    c2: boolean <- refuses("pow(INT64_MIN, -1)", math_int@pow(int64_min(), 0 - 1));
+    c3: boolean <- gives("pow(INT64_MIN, 0)", math_int@pow(int64_min(), 0), 1);
+    c4: boolean <- gives("pow(INT64_MIN, 1)", math_int@pow(int64_min(), 1), int64_min());
+    c5: boolean <- refuses("pow(INT64_MIN, 2)", math_int@pow(int64_min(), 2));
+    c6: boolean <- refuses("pow(INT64_MIN, 3)", math_int@pow(int64_min(), 3));
+    c7: boolean <- refuses("pow(INT64_MIN, 62)", math_int@pow(int64_min(), 62));
+    c8: boolean <- refuses("pow(INT64_MIN, 63)", math_int@pow(int64_min(), 63));
+    c9: boolean <- refuses("pow(INT64_MIN, 64)", math_int@pow(int64_min(), 64));
+    c10: boolean <- refuses("pow(INT64_MIN, 65)", math_int@pow(int64_min(), 65));
+    c11: boolean <- refuses("pow(INT64_MIN, 9223372036854775806)", math_int@pow(int64_min(), 9223372036854775806));
+    c12: boolean <- refuses("pow(INT64_MIN, INT64_MAX)", math_int@pow(int64_min(), 9223372036854775807));
+    c13: boolean <- refuses("pow(-9223372036854775807, INT64_MIN)", math_int@pow(0 - 9223372036854775807, int64_min()));
+    c14: boolean <- refuses("pow(-9223372036854775807, -1)", math_int@pow(0 - 9223372036854775807, 0 - 1));
+    c15: boolean <- gives("pow(-9223372036854775807, 0)", math_int@pow(0 - 9223372036854775807, 0), 1);
+    c16: boolean <- gives("pow(-9223372036854775807, 1)", math_int@pow(0 - 9223372036854775807, 1), 0 - 9223372036854775807);
+    c17: boolean <- refuses("pow(-9223372036854775807, 2)", math_int@pow(0 - 9223372036854775807, 2));
+    c18: boolean <- refuses("pow(-9223372036854775807, 3)", math_int@pow(0 - 9223372036854775807, 3));
+    c19: boolean <- refuses("pow(-9223372036854775807, 62)", math_int@pow(0 - 9223372036854775807, 62));
+    c20: boolean <- refuses("pow(-9223372036854775807, 63)", math_int@pow(0 - 9223372036854775807, 63));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_2() -> boolean {
+    c1: boolean <- refuses("pow(-9223372036854775807, 64)", math_int@pow(0 - 9223372036854775807, 64));
+    c2: boolean <- refuses("pow(-9223372036854775807, 65)", math_int@pow(0 - 9223372036854775807, 65));
+    c3: boolean <- refuses("pow(-9223372036854775807, 9223372036854775806)", math_int@pow(0 - 9223372036854775807, 9223372036854775806));
+    c4: boolean <- refuses("pow(-9223372036854775807, INT64_MAX)", math_int@pow(0 - 9223372036854775807, 9223372036854775807));
+    c5: boolean <- refuses("pow(-2, INT64_MIN)", math_int@pow(0 - 2, int64_min()));
+    c6: boolean <- refuses("pow(-2, -1)", math_int@pow(0 - 2, 0 - 1));
+    c7: boolean <- gives("pow(-2, 0)", math_int@pow(0 - 2, 0), 1);
+    c8: boolean <- gives("pow(-2, 1)", math_int@pow(0 - 2, 1), 0 - 2);
+    c9: boolean <- gives("pow(-2, 2)", math_int@pow(0 - 2, 2), 4);
+    c10: boolean <- gives("pow(-2, 3)", math_int@pow(0 - 2, 3), 0 - 8);
+    c11: boolean <- gives("pow(-2, 62)", math_int@pow(0 - 2, 62), 4611686018427387904);
+    c12: boolean <- gives("pow(-2, 63)", math_int@pow(0 - 2, 63), int64_min());
+    c13: boolean <- refuses("pow(-2, 64)", math_int@pow(0 - 2, 64));
+    c14: boolean <- refuses("pow(-2, 65)", math_int@pow(0 - 2, 65));
+    c15: boolean <- refuses("pow(-2, 9223372036854775806)", math_int@pow(0 - 2, 9223372036854775806));
+    c16: boolean <- refuses("pow(-2, INT64_MAX)", math_int@pow(0 - 2, 9223372036854775807));
+    c17: boolean <- refuses("pow(-1, INT64_MIN)", math_int@pow(0 - 1, int64_min()));
+    c18: boolean <- refuses("pow(-1, -1)", math_int@pow(0 - 1, 0 - 1));
+    c19: boolean <- gives("pow(-1, 0)", math_int@pow(0 - 1, 0), 1);
+    c20: boolean <- gives("pow(-1, 1)", math_int@pow(0 - 1, 1), 0 - 1);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_3() -> boolean {
+    c1: boolean <- gives("pow(-1, 2)", math_int@pow(0 - 1, 2), 1);
+    c2: boolean <- gives("pow(-1, 3)", math_int@pow(0 - 1, 3), 0 - 1);
+    c3: boolean <- gives("pow(-1, 62)", math_int@pow(0 - 1, 62), 1);
+    c4: boolean <- gives("pow(-1, 63)", math_int@pow(0 - 1, 63), 0 - 1);
+    c5: boolean <- gives("pow(-1, 64)", math_int@pow(0 - 1, 64), 1);
+    c6: boolean <- gives("pow(-1, 65)", math_int@pow(0 - 1, 65), 0 - 1);
+    c7: boolean <- gives("pow(-1, 9223372036854775806)", math_int@pow(0 - 1, 9223372036854775806), 1);
+    c8: boolean <- gives("pow(-1, INT64_MAX)", math_int@pow(0 - 1, 9223372036854775807), 0 - 1);
+    c9: boolean <- refuses("pow(0, INT64_MIN)", math_int@pow(0, int64_min()));
+    c10: boolean <- refuses("pow(0, -1)", math_int@pow(0, 0 - 1));
+    c11: boolean <- gives("pow(0, 0)", math_int@pow(0, 0), 1);
+    c12: boolean <- gives("pow(0, 1)", math_int@pow(0, 1), 0);
+    c13: boolean <- gives("pow(0, 2)", math_int@pow(0, 2), 0);
+    c14: boolean <- gives("pow(0, 3)", math_int@pow(0, 3), 0);
+    c15: boolean <- gives("pow(0, 62)", math_int@pow(0, 62), 0);
+    c16: boolean <- gives("pow(0, 63)", math_int@pow(0, 63), 0);
+    c17: boolean <- gives("pow(0, 64)", math_int@pow(0, 64), 0);
+    c18: boolean <- gives("pow(0, 65)", math_int@pow(0, 65), 0);
+    c19: boolean <- gives("pow(0, 9223372036854775806)", math_int@pow(0, 9223372036854775806), 0);
+    c20: boolean <- gives("pow(0, INT64_MAX)", math_int@pow(0, 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_4() -> boolean {
+    c1: boolean <- refuses("pow(1, INT64_MIN)", math_int@pow(1, int64_min()));
+    c2: boolean <- refuses("pow(1, -1)", math_int@pow(1, 0 - 1));
+    c3: boolean <- gives("pow(1, 0)", math_int@pow(1, 0), 1);
+    c4: boolean <- gives("pow(1, 1)", math_int@pow(1, 1), 1);
+    c5: boolean <- gives("pow(1, 2)", math_int@pow(1, 2), 1);
+    c6: boolean <- gives("pow(1, 3)", math_int@pow(1, 3), 1);
+    c7: boolean <- gives("pow(1, 62)", math_int@pow(1, 62), 1);
+    c8: boolean <- gives("pow(1, 63)", math_int@pow(1, 63), 1);
+    c9: boolean <- gives("pow(1, 64)", math_int@pow(1, 64), 1);
+    c10: boolean <- gives("pow(1, 65)", math_int@pow(1, 65), 1);
+    c11: boolean <- gives("pow(1, 9223372036854775806)", math_int@pow(1, 9223372036854775806), 1);
+    c12: boolean <- gives("pow(1, INT64_MAX)", math_int@pow(1, 9223372036854775807), 1);
+    c13: boolean <- refuses("pow(2, INT64_MIN)", math_int@pow(2, int64_min()));
+    c14: boolean <- refuses("pow(2, -1)", math_int@pow(2, 0 - 1));
+    c15: boolean <- gives("pow(2, 0)", math_int@pow(2, 0), 1);
+    c16: boolean <- gives("pow(2, 1)", math_int@pow(2, 1), 2);
+    c17: boolean <- gives("pow(2, 2)", math_int@pow(2, 2), 4);
+    c18: boolean <- gives("pow(2, 3)", math_int@pow(2, 3), 8);
+    c19: boolean <- gives("pow(2, 62)", math_int@pow(2, 62), 4611686018427387904);
+    c20: boolean <- refuses("pow(2, 63)", math_int@pow(2, 63));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_5() -> boolean {
+    c1: boolean <- refuses("pow(2, 64)", math_int@pow(2, 64));
+    c2: boolean <- refuses("pow(2, 65)", math_int@pow(2, 65));
+    c3: boolean <- refuses("pow(2, 9223372036854775806)", math_int@pow(2, 9223372036854775806));
+    c4: boolean <- refuses("pow(2, INT64_MAX)", math_int@pow(2, 9223372036854775807));
+    c5: boolean <- refuses("pow(9223372036854775806, INT64_MIN)", math_int@pow(9223372036854775806, int64_min()));
+    c6: boolean <- refuses("pow(9223372036854775806, -1)", math_int@pow(9223372036854775806, 0 - 1));
+    c7: boolean <- gives("pow(9223372036854775806, 0)", math_int@pow(9223372036854775806, 0), 1);
+    c8: boolean <- gives("pow(9223372036854775806, 1)", math_int@pow(9223372036854775806, 1), 9223372036854775806);
+    c9: boolean <- refuses("pow(9223372036854775806, 2)", math_int@pow(9223372036854775806, 2));
+    c10: boolean <- refuses("pow(9223372036854775806, 3)", math_int@pow(9223372036854775806, 3));
+    c11: boolean <- refuses("pow(9223372036854775806, 62)", math_int@pow(9223372036854775806, 62));
+    c12: boolean <- refuses("pow(9223372036854775806, 63)", math_int@pow(9223372036854775806, 63));
+    c13: boolean <- refuses("pow(9223372036854775806, 64)", math_int@pow(9223372036854775806, 64));
+    c14: boolean <- refuses("pow(9223372036854775806, 65)", math_int@pow(9223372036854775806, 65));
+    c15: boolean <- refuses("pow(9223372036854775806, 9223372036854775806)", math_int@pow(9223372036854775806, 9223372036854775806));
+    c16: boolean <- refuses("pow(9223372036854775806, INT64_MAX)", math_int@pow(9223372036854775806, 9223372036854775807));
+    c17: boolean <- refuses("pow(INT64_MAX, INT64_MIN)", math_int@pow(9223372036854775807, int64_min()));
+    c18: boolean <- refuses("pow(INT64_MAX, -1)", math_int@pow(9223372036854775807, 0 - 1));
+    c19: boolean <- gives("pow(INT64_MAX, 0)", math_int@pow(9223372036854775807, 0), 1);
+    c20: boolean <- gives("pow(INT64_MAX, 1)", math_int@pow(9223372036854775807, 1), 9223372036854775807);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_6() -> boolean {
+    c1: boolean <- refuses("pow(INT64_MAX, 2)", math_int@pow(9223372036854775807, 2));
+    c2: boolean <- refuses("pow(INT64_MAX, 3)", math_int@pow(9223372036854775807, 3));
+    c3: boolean <- refuses("pow(INT64_MAX, 62)", math_int@pow(9223372036854775807, 62));
+    c4: boolean <- refuses("pow(INT64_MAX, 63)", math_int@pow(9223372036854775807, 63));
+    c5: boolean <- refuses("pow(INT64_MAX, 64)", math_int@pow(9223372036854775807, 64));
+    c6: boolean <- refuses("pow(INT64_MAX, 65)", math_int@pow(9223372036854775807, 65));
+    c7: boolean <- refuses("pow(INT64_MAX, 9223372036854775806)", math_int@pow(9223372036854775807, 9223372036854775806));
+    c8: boolean <- refuses("pow(INT64_MAX, INT64_MAX)", math_int@pow(9223372036854775807, 9223372036854775807));
+    c9: boolean <- refuses("pow(3, INT64_MIN)", math_int@pow(3, int64_min()));
+    c10: boolean <- refuses("pow(3, -1)", math_int@pow(3, 0 - 1));
+    c11: boolean <- gives("pow(3, 0)", math_int@pow(3, 0), 1);
+    c12: boolean <- gives("pow(3, 1)", math_int@pow(3, 1), 3);
+    c13: boolean <- gives("pow(3, 2)", math_int@pow(3, 2), 9);
+    c14: boolean <- gives("pow(3, 3)", math_int@pow(3, 3), 27);
+    c15: boolean <- refuses("pow(3, 62)", math_int@pow(3, 62));
+    c16: boolean <- refuses("pow(3, 63)", math_int@pow(3, 63));
+    c17: boolean <- refuses("pow(3, 64)", math_int@pow(3, 64));
+    c18: boolean <- refuses("pow(3, 65)", math_int@pow(3, 65));
+    c19: boolean <- refuses("pow(3, 9223372036854775806)", math_int@pow(3, 9223372036854775806));
+    c20: boolean <- refuses("pow(3, INT64_MAX)", math_int@pow(3, 9223372036854775807));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_7() -> boolean {
+    c1: boolean <- refuses("pow(-3, INT64_MIN)", math_int@pow(0 - 3, int64_min()));
+    c2: boolean <- refuses("pow(-3, -1)", math_int@pow(0 - 3, 0 - 1));
+    c3: boolean <- gives("pow(-3, 0)", math_int@pow(0 - 3, 0), 1);
+    c4: boolean <- gives("pow(-3, 1)", math_int@pow(0 - 3, 1), 0 - 3);
+    c5: boolean <- gives("pow(-3, 2)", math_int@pow(0 - 3, 2), 9);
+    c6: boolean <- gives("pow(-3, 3)", math_int@pow(0 - 3, 3), 0 - 27);
+    c7: boolean <- refuses("pow(-3, 62)", math_int@pow(0 - 3, 62));
+    c8: boolean <- refuses("pow(-3, 63)", math_int@pow(0 - 3, 63));
+    c9: boolean <- refuses("pow(-3, 64)", math_int@pow(0 - 3, 64));
+    c10: boolean <- refuses("pow(-3, 65)", math_int@pow(0 - 3, 65));
+    c11: boolean <- refuses("pow(-3, 9223372036854775806)", math_int@pow(0 - 3, 9223372036854775806));
+    c12: boolean <- refuses("pow(-3, INT64_MAX)", math_int@pow(0 - 3, 9223372036854775807));
+    c13: boolean <- refuses("pow(10, INT64_MIN)", math_int@pow(10, int64_min()));
+    c14: boolean <- refuses("pow(10, -1)", math_int@pow(10, 0 - 1));
+    c15: boolean <- gives("pow(10, 0)", math_int@pow(10, 0), 1);
+    c16: boolean <- gives("pow(10, 1)", math_int@pow(10, 1), 10);
+    c17: boolean <- gives("pow(10, 2)", math_int@pow(10, 2), 100);
+    c18: boolean <- gives("pow(10, 3)", math_int@pow(10, 3), 1000);
+    c19: boolean <- refuses("pow(10, 62)", math_int@pow(10, 62));
+    c20: boolean <- refuses("pow(10, 63)", math_int@pow(10, 63));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_8() -> boolean {
+    c1: boolean <- refuses("pow(10, 64)", math_int@pow(10, 64));
+    c2: boolean <- refuses("pow(10, 65)", math_int@pow(10, 65));
+    c3: boolean <- refuses("pow(10, 9223372036854775806)", math_int@pow(10, 9223372036854775806));
+    c4: boolean <- refuses("pow(10, INT64_MAX)", math_int@pow(10, 9223372036854775807));
+    c5: boolean <- refuses("pow(-10, INT64_MIN)", math_int@pow(0 - 10, int64_min()));
+    c6: boolean <- refuses("pow(-10, -1)", math_int@pow(0 - 10, 0 - 1));
+    c7: boolean <- gives("pow(-10, 0)", math_int@pow(0 - 10, 0), 1);
+    c8: boolean <- gives("pow(-10, 1)", math_int@pow(0 - 10, 1), 0 - 10);
+    c9: boolean <- gives("pow(-10, 2)", math_int@pow(0 - 10, 2), 100);
+    c10: boolean <- gives("pow(-10, 3)", math_int@pow(0 - 10, 3), 0 - 1000);
+    c11: boolean <- refuses("pow(-10, 62)", math_int@pow(0 - 10, 62));
+    c12: boolean <- refuses("pow(-10, 63)", math_int@pow(0 - 10, 63));
+    c13: boolean <- refuses("pow(-10, 64)", math_int@pow(0 - 10, 64));
+    c14: boolean <- refuses("pow(-10, 65)", math_int@pow(0 - 10, 65));
+    c15: boolean <- refuses("pow(-10, 9223372036854775806)", math_int@pow(0 - 10, 9223372036854775806));
+    c16: boolean <- refuses("pow(-10, INT64_MAX)", math_int@pow(0 - 10, 9223372036854775807));
+    c17: boolean <- gives("pow(3, 39)", math_int@pow(3, 39), 4052555153018976267);
+    c18: boolean <- refuses("pow(3, 40)", math_int@pow(3, 40));
+    c19: boolean <- gives("pow(-3, 39)", math_int@pow(0 - 3, 39), 0 - 4052555153018976267);
+    c20: boolean <- refuses("pow(-3, 40)", math_int@pow(0 - 3, 40));
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_9() -> boolean {
+    c1: boolean <- gives("pow(7, 22)", math_int@pow(7, 22), 3909821048582988049);
+    c2: boolean <- refuses("pow(7, 23)", math_int@pow(7, 23));
+    c3: boolean <- gives("pow(-7, 22)", math_int@pow(0 - 7, 22), 3909821048582988049);
+    c4: boolean <- refuses("pow(-7, 23)", math_int@pow(0 - 7, 23));
+    c5: boolean <- gives("pow(10, 18)", math_int@pow(10, 18), 1000000000000000000);
+    c6: boolean <- refuses("pow(10, 19)", math_int@pow(10, 19));
+    c7: boolean <- gives("pow(-10, 18)", math_int@pow(0 - 10, 18), 1000000000000000000);
+    c8: boolean <- refuses("pow(-10, 19)", math_int@pow(0 - 10, 19));
+    c9: boolean <- gives("pow(65536, 3)", math_int@pow(65536, 3), 281474976710656);
+    c10: boolean <- refuses("pow(65536, 4)", math_int@pow(65536, 4));
+    c11: boolean <- gives("pow(-65536, 3)", math_int@pow(0 - 65536, 3), 0 - 281474976710656);
+    c12: boolean <- refuses("pow(-65536, 4)", math_int@pow(0 - 65536, 4));
+    c13: boolean <- gives("pow(2097151, 3)", math_int@pow(2097151, 3), 9223358842721533951);
+    c14: boolean <- refuses("pow(2097151, 4)", math_int@pow(2097151, 4));
+    c15: boolean <- gives("pow(-2097151, 3)", math_int@pow(0 - 2097151, 3), 0 - 9223358842721533951);
+    c16: boolean <- refuses("pow(-2097151, 4)", math_int@pow(0 - 2097151, 4));
+    c17: boolean <- gives("pow(2097152, 2)", math_int@pow(2097152, 2), 4398046511104);
+    c18: boolean <- refuses("pow(2097152, 3)", math_int@pow(2097152, 3));
+    c19: boolean <- gives("pow(-2097152, 2)", math_int@pow(0 - 2097152, 2), 4398046511104);
+    c20: boolean <- gives("pow(-2097152, 3)", math_int@pow(0 - 2097152, 3), int64_min());
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_10() -> boolean {
+    c1: boolean <- gives("pow(55108, 4)", math_int@pow(55108, 4), 9222710978872688896);
+    c2: boolean <- refuses("pow(55108, 5)", math_int@pow(55108, 5));
+    c3: boolean <- gives("pow(-55108, 4)", math_int@pow(0 - 55108, 4), 9222710978872688896);
+    c4: boolean <- refuses("pow(-55108, 5)", math_int@pow(0 - 55108, 5));
+    c5: boolean <- gives("pow(55109, 3)", math_int@pow(55109, 3), 167366136660029);
+    c6: boolean <- refuses("pow(55109, 4)", math_int@pow(55109, 4));
+    c7: boolean <- gives("pow(-55109, 3)", math_int@pow(0 - 55109, 3), 0 - 167366136660029);
+    c8: boolean <- refuses("pow(-55109, 4)", math_int@pow(0 - 55109, 4));
+    c9: boolean <- gives("pow(3037000499, 2)", math_int@pow(3037000499, 2), 9223372030926249001);
+    c10: boolean <- refuses("pow(3037000499, 3)", math_int@pow(3037000499, 3));
+    c11: boolean <- gives("pow(-3037000499, 2)", math_int@pow(0 - 3037000499, 2), 9223372030926249001);
+    c12: boolean <- refuses("pow(-3037000499, 3)", math_int@pow(0 - 3037000499, 3));
+    c13: boolean <- gives("pow(3037000500, 1)", math_int@pow(3037000500, 1), 3037000500);
+    c14: boolean <- refuses("pow(3037000500, 2)", math_int@pow(3037000500, 2));
+    c15: boolean <- gives("pow(-3037000500, 1)", math_int@pow(0 - 3037000500, 1), 0 - 3037000500);
+    c16: boolean <- refuses("pow(-3037000500, 2)", math_int@pow(0 - 3037000500, 2));
+    c17: boolean <- gives("pow(-157, 7)", math_int@pow(0 - 157, 7), 0 - 2351243277537493);
+    c18: boolean <- gives("pow(89, 8)", math_int@pow(89, 8), 3936588805702081);
+    c19: boolean <- gives("pow(219, 7)", math_int@pow(219, 7), 24160660561265139);
+    c20: boolean <- gives("pow(-65, 10)", math_int@pow(0 - 65, 10), 1346274334462890625);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_pow_11() -> boolean {
+    c1: boolean <- gives("pow(0, 12)", math_int@pow(0, 12), 0);
+    c2: boolean <- gives("pow(138, 5)", math_int@pow(138, 5), 50049003168);
+    c3: boolean <- gives("pow(-156, 8)", math_int@pow(0 - 156, 8), 350749278894882816);
+    c4: boolean <- gives("pow(101, 9)", math_int@pow(101, 9), 1093685272684360901);
+    c5: boolean <- gives("pow(201, 6)", math_int@pow(201, 6), 65944160601201);
+    c6: boolean <- refuses("pow(-119, 11)", math_int@pow(0 - 119, 11));
+    c1 and c2 and c3 and c4 and c5 and c6
+}
+
+fn test_isqrt_1() -> boolean {
+    c1: boolean <- refuses("isqrt(INT64_MIN)", math_int@isqrt(int64_min()));
+    c2: boolean <- refuses("isqrt(-9223372036854775807)", math_int@isqrt(0 - 9223372036854775807));
+    c3: boolean <- refuses("isqrt(-2)", math_int@isqrt(0 - 2));
+    c4: boolean <- refuses("isqrt(-1)", math_int@isqrt(0 - 1));
+    c5: boolean <- gives("isqrt(0)", math_int@isqrt(0), 0);
+    c6: boolean <- gives("isqrt(1)", math_int@isqrt(1), 1);
+    c7: boolean <- gives("isqrt(2)", math_int@isqrt(2), 1);
+    c8: boolean <- gives("isqrt(9223372036854775806)", math_int@isqrt(9223372036854775806), 3037000499);
+    c9: boolean <- gives("isqrt(INT64_MAX)", math_int@isqrt(9223372036854775807), 3037000499);
+    c10: boolean <- gives("isqrt(7)", math_int@isqrt(7), 2);
+    c11: boolean <- refuses("isqrt(-7)", math_int@isqrt(0 - 7));
+    c12: boolean <- refuses("isqrt(-189999961)", math_int@isqrt(0 - 189999961));
+    c13: boolean <- refuses("isqrt(-154)", math_int@isqrt(0 - 154));
+    c14: boolean <- refuses("isqrt(-145590)", math_int@isqrt(0 - 145590));
+    c15: boolean <- refuses("isqrt(-19256517796)", math_int@isqrt(0 - 19256517796));
+    c16: boolean <- refuses("isqrt(-695026861364236290)", math_int@isqrt(0 - 695026861364236290));
+    c17: boolean <- refuses("isqrt(-106892590)", math_int@isqrt(0 - 106892590));
+    c18: boolean <- gives("isqrt(17)", math_int@isqrt(17), 4);
+    c19: boolean <- gives("isqrt(12184153628)", math_int@isqrt(12184153628), 110381);
+    c20: boolean <- gives("isqrt(1279918247492889753)", math_int@isqrt(1279918247492889753), 1131334719);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_isqrt_2() -> boolean {
+    c1: boolean <- gives("isqrt(7737860915)", math_int@isqrt(7737860915), 87965);
+    c2: boolean <- gives("isqrt(1056858500140917853)", math_int@isqrt(1056858500140917853), 1028036234);
+    c3: boolean <- refuses("isqrt(-747330398279284)", math_int@isqrt(0 - 747330398279284));
+    c4: boolean <- gives("isqrt(3)", math_int@isqrt(3), 1);
+    c5: boolean <- gives("isqrt(4)", math_int@isqrt(4), 2);
+    c6: boolean <- gives("isqrt(5)", math_int@isqrt(5), 2);
+    c7: boolean <- gives("isqrt(8)", math_int@isqrt(8), 2);
+    c8: boolean <- gives("isqrt(9)", math_int@isqrt(9), 3);
+    c9: boolean <- gives("isqrt(10)", math_int@isqrt(10), 3);
+    c10: boolean <- gives("isqrt(99)", math_int@isqrt(99), 9);
+    c11: boolean <- gives("isqrt(100)", math_int@isqrt(100), 10);
+    c12: boolean <- gives("isqrt(101)", math_int@isqrt(101), 10);
+    c13: boolean <- gives("isqrt(2147395599)", math_int@isqrt(2147395599), 46339);
+    c14: boolean <- gives("isqrt(2147395600)", math_int@isqrt(2147395600), 46340);
+    c15: boolean <- gives("isqrt(2147395601)", math_int@isqrt(2147395601), 46340);
+    c16: boolean <- gives("isqrt(2147488280)", math_int@isqrt(2147488280), 46340);
+    c17: boolean <- gives("isqrt(2147488281)", math_int@isqrt(2147488281), 46341);
+    c18: boolean <- gives("isqrt(2147488282)", math_int@isqrt(2147488282), 46341);
+    c19: boolean <- gives("isqrt(4294967295)", math_int@isqrt(4294967295), 65535);
+    c20: boolean <- gives("isqrt(4294967296)", math_int@isqrt(4294967296), 65536);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_isqrt_3() -> boolean {
+    c1: boolean <- gives("isqrt(4294967297)", math_int@isqrt(4294967297), 65536);
+    c2: boolean <- gives("isqrt(9007199515875288)", math_int@isqrt(9007199515875288), 94906266);
+    c3: boolean <- gives("isqrt(9007199515875289)", math_int@isqrt(9007199515875289), 94906267);
+    c4: boolean <- gives("isqrt(9007199515875290)", math_int@isqrt(9007199515875290), 94906267);
+    c5: boolean <- gives("isqrt(9223372024852248003)", math_int@isqrt(9223372024852248003), 3037000497);
+    c6: boolean <- gives("isqrt(9223372024852248004)", math_int@isqrt(9223372024852248004), 3037000498);
+    c7: boolean <- gives("isqrt(9223372024852248005)", math_int@isqrt(9223372024852248005), 3037000498);
+    c8: boolean <- gives("isqrt(9223372030926249000)", math_int@isqrt(9223372030926249000), 3037000498);
+    c9: boolean <- gives("isqrt(9223372030926249001)", math_int@isqrt(9223372030926249001), 3037000499);
+    c10: boolean <- gives("isqrt(9223372030926249002)", math_int@isqrt(9223372030926249002), 3037000499);
+    c11: boolean <- gives("isqrt(128)", math_int@isqrt(128), 11);
+    c12: boolean <- gives("isqrt(4096)", math_int@isqrt(4096), 64);
+    c13: boolean <- gives("isqrt(131072)", math_int@isqrt(131072), 362);
+    c14: boolean <- gives("isqrt(4194304)", math_int@isqrt(4194304), 2048);
+    c15: boolean <- gives("isqrt(134217728)", math_int@isqrt(134217728), 11585);
+    c16: boolean <- gives("isqrt(137438953472)", math_int@isqrt(137438953472), 370727);
+    c17: boolean <- gives("isqrt(4398046511104)", math_int@isqrt(4398046511104), 2097152);
+    c18: boolean <- gives("isqrt(140737488355328)", math_int@isqrt(140737488355328), 11863283);
+    c19: boolean <- gives("isqrt(4503599627370496)", math_int@isqrt(4503599627370496), 67108864);
+    c20: boolean <- gives("isqrt(144115188075855872)", math_int@isqrt(144115188075855872), 379625062);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_isqrt_4() -> boolean {
+    c1: boolean <- gives("isqrt(4611686018427387904)", math_int@isqrt(4611686018427387904), 2147483648);
+    c2: boolean <- gives("isqrt(2461613)", math_int@isqrt(2461613), 1568);
+    c3: boolean <- gives("isqrt(1896473122404002704)", math_int@isqrt(1896473122404002704), 1377124948);
+    c4: boolean <- gives("isqrt(1896473122404002703)", math_int@isqrt(1896473122404002703), 1377124947);
+    c5: boolean <- gives("isqrt(32090633411323)", math_int@isqrt(32090633411323), 5664859);
+    c6: boolean <- gives("isqrt(3522654589205651641)", math_int@isqrt(3522654589205651641), 1876873621);
+    c7: boolean <- gives("isqrt(3522654589205651640)", math_int@isqrt(3522654589205651640), 1876873620);
+    c8: boolean <- gives("isqrt(248572378999)", math_int@isqrt(248572378999), 498570);
+    c9: boolean <- gives("isqrt(4224250797798747076)", math_int@isqrt(4224250797798747076), 2055298226);
+    c10: boolean <- gives("isqrt(4224250797798747075)", math_int@isqrt(4224250797798747075), 2055298225);
+    c11: boolean <- gives("isqrt(285)", math_int@isqrt(285), 16);
+    c12: boolean <- gives("isqrt(2821106252612767744)", math_int@isqrt(2821106252612767744), 1679614912);
+    c13: boolean <- gives("isqrt(2821106252612767743)", math_int@isqrt(2821106252612767743), 1679614911);
+    c14: boolean <- gives("isqrt(7430533540806757242)", math_int@isqrt(7430533540806757242), 2725900500);
+    c15: boolean <- gives("isqrt(326379412119617536)", math_int@isqrt(326379412119617536), 571296256);
+    c16: boolean <- gives("isqrt(326379412119617535)", math_int@isqrt(326379412119617535), 571296255);
+    c17: boolean <- gives("isqrt(1992894)", math_int@isqrt(1992894), 1411);
+    c18: boolean <- gives("isqrt(211384389472267561)", math_int@isqrt(211384389472267561), 459765581);
+    c19: boolean <- gives("isqrt(211384389472267560)", math_int@isqrt(211384389472267560), 459765580);
+    c20: boolean <- gives("isqrt(210021674616927)", math_int@isqrt(210021674616927), 14492124);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_isqrt_5() -> boolean {
+    c1: boolean <- gives("isqrt(520581759542790400)", math_int@isqrt(520581759542790400), 721513520);
+    c2: boolean <- gives("isqrt(520581759542790399)", math_int@isqrt(520581759542790399), 721513519);
+    c3: boolean <- gives("isqrt(100632)", math_int@isqrt(100632), 317);
+    c4: boolean <- gives("isqrt(3102618689397984969)", math_int@isqrt(3102618689397984969), 1761425187);
+    c5: boolean <- gives("isqrt(3102618689397984968)", math_int@isqrt(3102618689397984968), 1761425186);
+    c6: boolean <- gives("isqrt(331451408244084059)", math_int@isqrt(331451408244084059), 575718167);
+    c7: boolean <- gives("isqrt(5357628500456004964)", math_int@isqrt(5357628500456004964), 2314655158);
+    c8: boolean <- gives("isqrt(5357628500456004963)", math_int@isqrt(5357628500456004963), 2314655157);
+    c9: boolean <- gives("isqrt(8850509891674267716)", math_int@isqrt(8850509891674267716), 2974980654);
+    c10: boolean <- gives("isqrt(8850509891674267715)", math_int@isqrt(8850509891674267715), 2974980653);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+}
+
+fn test_div_floor_1() -> boolean {
+    c1: boolean <- gives("div_floor(INT64_MIN, INT64_MIN)", math_int@div_floor(int64_min(), int64_min()), 1);
+    c2: boolean <- gives("div_floor(INT64_MIN, -9223372036854775807)", math_int@div_floor(int64_min(), 0 - 9223372036854775807), 1);
+    c3: boolean <- refuses("div_floor(INT64_MIN, -1)", math_int@div_floor(int64_min(), 0 - 1));
+    c4: boolean <- refuses("div_floor(INT64_MIN, 0)", math_int@div_floor(int64_min(), 0));
+    c5: boolean <- gives("div_floor(INT64_MIN, 1)", math_int@div_floor(int64_min(), 1), int64_min());
+    c6: boolean <- gives("div_floor(INT64_MIN, INT64_MAX)", math_int@div_floor(int64_min(), 9223372036854775807), 0 - 2);
+    c7: boolean <- gives("div_floor(-9223372036854775807, INT64_MIN)", math_int@div_floor(0 - 9223372036854775807, int64_min()), 0);
+    c8: boolean <- gives("div_floor(-9223372036854775807, -9223372036854775807)", math_int@div_floor(0 - 9223372036854775807, 0 - 9223372036854775807), 1);
+    c9: boolean <- gives("div_floor(-9223372036854775807, -1)", math_int@div_floor(0 - 9223372036854775807, 0 - 1), 9223372036854775807);
+    c10: boolean <- refuses("div_floor(-9223372036854775807, 0)", math_int@div_floor(0 - 9223372036854775807, 0));
+    c11: boolean <- gives("div_floor(-9223372036854775807, 1)", math_int@div_floor(0 - 9223372036854775807, 1), 0 - 9223372036854775807);
+    c12: boolean <- gives("div_floor(-9223372036854775807, INT64_MAX)", math_int@div_floor(0 - 9223372036854775807, 9223372036854775807), 0 - 1);
+    c13: boolean <- gives("div_floor(-1, INT64_MIN)", math_int@div_floor(0 - 1, int64_min()), 0);
+    c14: boolean <- gives("div_floor(-1, -9223372036854775807)", math_int@div_floor(0 - 1, 0 - 9223372036854775807), 0);
+    c15: boolean <- gives("div_floor(-1, -1)", math_int@div_floor(0 - 1, 0 - 1), 1);
+    c16: boolean <- refuses("div_floor(-1, 0)", math_int@div_floor(0 - 1, 0));
+    c17: boolean <- gives("div_floor(-1, 1)", math_int@div_floor(0 - 1, 1), 0 - 1);
+    c18: boolean <- gives("div_floor(-1, INT64_MAX)", math_int@div_floor(0 - 1, 9223372036854775807), 0 - 1);
+    c19: boolean <- gives("div_floor(0, INT64_MIN)", math_int@div_floor(0, int64_min()), 0);
+    c20: boolean <- gives("div_floor(0, -9223372036854775807)", math_int@div_floor(0, 0 - 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_div_floor_2() -> boolean {
+    c1: boolean <- gives("div_floor(0, -1)", math_int@div_floor(0, 0 - 1), 0);
+    c2: boolean <- refuses("div_floor(0, 0)", math_int@div_floor(0, 0));
+    c3: boolean <- gives("div_floor(0, 1)", math_int@div_floor(0, 1), 0);
+    c4: boolean <- gives("div_floor(0, INT64_MAX)", math_int@div_floor(0, 9223372036854775807), 0);
+    c5: boolean <- gives("div_floor(1, INT64_MIN)", math_int@div_floor(1, int64_min()), 0 - 1);
+    c6: boolean <- gives("div_floor(1, -9223372036854775807)", math_int@div_floor(1, 0 - 9223372036854775807), 0 - 1);
+    c7: boolean <- gives("div_floor(1, -1)", math_int@div_floor(1, 0 - 1), 0 - 1);
+    c8: boolean <- refuses("div_floor(1, 0)", math_int@div_floor(1, 0));
+    c9: boolean <- gives("div_floor(1, 1)", math_int@div_floor(1, 1), 1);
+    c10: boolean <- gives("div_floor(1, INT64_MAX)", math_int@div_floor(1, 9223372036854775807), 0);
+    c11: boolean <- gives("div_floor(INT64_MAX, INT64_MIN)", math_int@div_floor(9223372036854775807, int64_min()), 0 - 1);
+    c12: boolean <- gives("div_floor(INT64_MAX, -9223372036854775807)", math_int@div_floor(9223372036854775807, 0 - 9223372036854775807), 0 - 1);
+    c13: boolean <- gives("div_floor(INT64_MAX, -1)", math_int@div_floor(9223372036854775807, 0 - 1), 0 - 9223372036854775807);
+    c14: boolean <- refuses("div_floor(INT64_MAX, 0)", math_int@div_floor(9223372036854775807, 0));
+    c15: boolean <- gives("div_floor(INT64_MAX, 1)", math_int@div_floor(9223372036854775807, 1), 9223372036854775807);
+    c16: boolean <- gives("div_floor(INT64_MAX, INT64_MAX)", math_int@div_floor(9223372036854775807, 9223372036854775807), 1);
+    c17: boolean <- gives("div_floor(7, 2)", math_int@div_floor(7, 2), 3);
+    c18: boolean <- gives("div_floor(-7, 2)", math_int@div_floor(0 - 7, 2), 0 - 4);
+    c19: boolean <- gives("div_floor(7, -2)", math_int@div_floor(7, 0 - 2), 0 - 4);
+    c20: boolean <- gives("div_floor(-7, -2)", math_int@div_floor(0 - 7, 0 - 2), 3);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_div_floor_3() -> boolean {
+    c1: boolean <- gives("div_floor(6, 3)", math_int@div_floor(6, 3), 2);
+    c2: boolean <- gives("div_floor(-6, 3)", math_int@div_floor(0 - 6, 3), 0 - 2);
+    c3: boolean <- gives("div_floor(6, -3)", math_int@div_floor(6, 0 - 3), 0 - 2);
+    c4: boolean <- gives("div_floor(-6, -3)", math_int@div_floor(0 - 6, 0 - 3), 2);
+    c5: boolean <- gives("div_floor(12, 18)", math_int@div_floor(12, 18), 0);
+    c6: boolean <- gives("div_floor(-12, 18)", math_int@div_floor(0 - 12, 18), 0 - 1);
+    c7: boolean <- gives("div_floor(4, 6)", math_int@div_floor(4, 6), 0);
+    c8: boolean <- gives("div_floor(21, 14)", math_int@div_floor(21, 14), 1);
+    c9: boolean <- gives("div_floor(244741925205263, -37357999998)", math_int@div_floor(244741925205263, 0 - 37357999998), 0 - 6552);
+    c10: boolean <- gives("div_floor(-65091268, 24777874)", math_int@div_floor(0 - 65091268, 24777874), 0 - 3);
+    c11: boolean <- gives("div_floor(39613152261855593, -29171312620231)", math_int@div_floor(39613152261855593, 0 - 29171312620231), 0 - 1358);
+    c12: boolean <- gives("div_floor(184156740, -16221060)", math_int@div_floor(184156740, 0 - 16221060), 0 - 12);
+    c13: boolean <- gives("div_floor(-27518715479, 6406552591020)", math_int@div_floor(0 - 27518715479, 6406552591020), 0 - 1);
+    c14: boolean <- gives("div_floor(227502298, 69480324)", math_int@div_floor(227502298, 69480324), 3);
+    c15: boolean <- gives("div_floor(-461, -47125)", math_int@div_floor(0 - 461, 0 - 47125), 0);
+    c16: boolean <- gives("div_floor(551785704, -111440376)", math_int@div_floor(551785704, 0 - 111440376), 0 - 5);
+    c17: boolean <- gives("div_floor(1111317945268, 31607357179868)", math_int@div_floor(1111317945268, 31607357179868), 0);
+    c18: boolean <- gives("div_floor(192162320, -414613696)", math_int@div_floor(192162320, 0 - 414613696), 0 - 1);
+    c19: boolean <- gives("div_floor(-899508966775203, -1053274236953114)", math_int@div_floor(0 - 899508966775203, 0 - 1053274236953114), 0);
+    c20: boolean <- gives("div_floor(-196877280, 229007912)", math_int@div_floor(0 - 196877280, 229007912), 0 - 1);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_div_floor_4() -> boolean {
+    c1: boolean <- gives("div_floor(-9903535, -509685905950)", math_int@div_floor(0 - 9903535, 0 - 509685905950), 0);
+    c2: boolean <- gives("div_floor(3678500, -292188510)", math_int@div_floor(3678500, 0 - 292188510), 0 - 1);
+    c3: boolean <- gives("div_floor(12996012726, 3611)", math_int@div_floor(12996012726, 3611), 3599006);
+    c4: boolean <- gives("div_floor(-233847614, -416767376)", math_int@div_floor(0 - 233847614, 0 - 416767376), 0);
+    c5: boolean <- gives("div_floor(-134, 308706835946)", math_int@div_floor(0 - 134, 308706835946), 0 - 1);
+    c6: boolean <- gives("div_floor(37812888, 105911928)", math_int@div_floor(37812888, 105911928), 0);
+    c7: boolean <- gives("div_floor(886682622335, 46631308755412259)", math_int@div_floor(886682622335, 46631308755412259), 0);
+    c8: boolean <- gives("div_floor(107933682, 229666191)", math_int@div_floor(107933682, 229666191), 0);
+    c9: boolean <- gives("div_floor(149246, 127)", math_int@div_floor(149246, 127), 1175);
+    c10: boolean <- gives("div_floor(-177978318, 217736730)", math_int@div_floor(0 - 177978318, 217736730), 0 - 1);
+    c11: boolean <- gives("div_floor(-449619737121916807, -3608870932)", math_int@div_floor(0 - 449619737121916807, 0 - 3608870932), 124587369);
+    c12: boolean <- gives("div_floor(-849040524, 639774988)", math_int@div_floor(0 - 849040524, 639774988), 0 - 2);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12
+}
+
+fn test_mod_floor_1() -> boolean {
+    c1: boolean <- gives("mod_floor(INT64_MIN, INT64_MIN)", math_int@mod_floor(int64_min(), int64_min()), 0);
+    c2: boolean <- gives("mod_floor(INT64_MIN, -9223372036854775807)", math_int@mod_floor(int64_min(), 0 - 9223372036854775807), 0 - 1);
+    c3: boolean <- gives("mod_floor(INT64_MIN, -1)", math_int@mod_floor(int64_min(), 0 - 1), 0);
+    c4: boolean <- refuses("mod_floor(INT64_MIN, 0)", math_int@mod_floor(int64_min(), 0));
+    c5: boolean <- gives("mod_floor(INT64_MIN, 1)", math_int@mod_floor(int64_min(), 1), 0);
+    c6: boolean <- gives("mod_floor(INT64_MIN, INT64_MAX)", math_int@mod_floor(int64_min(), 9223372036854775807), 9223372036854775806);
+    c7: boolean <- gives("mod_floor(-9223372036854775807, INT64_MIN)", math_int@mod_floor(0 - 9223372036854775807, int64_min()), 0 - 9223372036854775807);
+    c8: boolean <- gives("mod_floor(-9223372036854775807, -9223372036854775807)", math_int@mod_floor(0 - 9223372036854775807, 0 - 9223372036854775807), 0);
+    c9: boolean <- gives("mod_floor(-9223372036854775807, -1)", math_int@mod_floor(0 - 9223372036854775807, 0 - 1), 0);
+    c10: boolean <- refuses("mod_floor(-9223372036854775807, 0)", math_int@mod_floor(0 - 9223372036854775807, 0));
+    c11: boolean <- gives("mod_floor(-9223372036854775807, 1)", math_int@mod_floor(0 - 9223372036854775807, 1), 0);
+    c12: boolean <- gives("mod_floor(-9223372036854775807, INT64_MAX)", math_int@mod_floor(0 - 9223372036854775807, 9223372036854775807), 0);
+    c13: boolean <- gives("mod_floor(-1, INT64_MIN)", math_int@mod_floor(0 - 1, int64_min()), 0 - 1);
+    c14: boolean <- gives("mod_floor(-1, -9223372036854775807)", math_int@mod_floor(0 - 1, 0 - 9223372036854775807), 0 - 1);
+    c15: boolean <- gives("mod_floor(-1, -1)", math_int@mod_floor(0 - 1, 0 - 1), 0);
+    c16: boolean <- refuses("mod_floor(-1, 0)", math_int@mod_floor(0 - 1, 0));
+    c17: boolean <- gives("mod_floor(-1, 1)", math_int@mod_floor(0 - 1, 1), 0);
+    c18: boolean <- gives("mod_floor(-1, INT64_MAX)", math_int@mod_floor(0 - 1, 9223372036854775807), 9223372036854775806);
+    c19: boolean <- gives("mod_floor(0, INT64_MIN)", math_int@mod_floor(0, int64_min()), 0);
+    c20: boolean <- gives("mod_floor(0, -9223372036854775807)", math_int@mod_floor(0, 0 - 9223372036854775807), 0);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_mod_floor_2() -> boolean {
+    c1: boolean <- gives("mod_floor(0, -1)", math_int@mod_floor(0, 0 - 1), 0);
+    c2: boolean <- refuses("mod_floor(0, 0)", math_int@mod_floor(0, 0));
+    c3: boolean <- gives("mod_floor(0, 1)", math_int@mod_floor(0, 1), 0);
+    c4: boolean <- gives("mod_floor(0, INT64_MAX)", math_int@mod_floor(0, 9223372036854775807), 0);
+    c5: boolean <- gives("mod_floor(1, INT64_MIN)", math_int@mod_floor(1, int64_min()), 0 - 9223372036854775807);
+    c6: boolean <- gives("mod_floor(1, -9223372036854775807)", math_int@mod_floor(1, 0 - 9223372036854775807), 0 - 9223372036854775806);
+    c7: boolean <- gives("mod_floor(1, -1)", math_int@mod_floor(1, 0 - 1), 0);
+    c8: boolean <- refuses("mod_floor(1, 0)", math_int@mod_floor(1, 0));
+    c9: boolean <- gives("mod_floor(1, 1)", math_int@mod_floor(1, 1), 0);
+    c10: boolean <- gives("mod_floor(1, INT64_MAX)", math_int@mod_floor(1, 9223372036854775807), 1);
+    c11: boolean <- gives("mod_floor(INT64_MAX, INT64_MIN)", math_int@mod_floor(9223372036854775807, int64_min()), 0 - 1);
+    c12: boolean <- gives("mod_floor(INT64_MAX, -9223372036854775807)", math_int@mod_floor(9223372036854775807, 0 - 9223372036854775807), 0);
+    c13: boolean <- gives("mod_floor(INT64_MAX, -1)", math_int@mod_floor(9223372036854775807, 0 - 1), 0);
+    c14: boolean <- refuses("mod_floor(INT64_MAX, 0)", math_int@mod_floor(9223372036854775807, 0));
+    c15: boolean <- gives("mod_floor(INT64_MAX, 1)", math_int@mod_floor(9223372036854775807, 1), 0);
+    c16: boolean <- gives("mod_floor(INT64_MAX, INT64_MAX)", math_int@mod_floor(9223372036854775807, 9223372036854775807), 0);
+    c17: boolean <- gives("mod_floor(7, 2)", math_int@mod_floor(7, 2), 1);
+    c18: boolean <- gives("mod_floor(-7, 2)", math_int@mod_floor(0 - 7, 2), 1);
+    c19: boolean <- gives("mod_floor(7, -2)", math_int@mod_floor(7, 0 - 2), 0 - 1);
+    c20: boolean <- gives("mod_floor(-7, -2)", math_int@mod_floor(0 - 7, 0 - 2), 0 - 1);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_mod_floor_3() -> boolean {
+    c1: boolean <- gives("mod_floor(6, 3)", math_int@mod_floor(6, 3), 0);
+    c2: boolean <- gives("mod_floor(-6, 3)", math_int@mod_floor(0 - 6, 3), 0);
+    c3: boolean <- gives("mod_floor(6, -3)", math_int@mod_floor(6, 0 - 3), 0);
+    c4: boolean <- gives("mod_floor(-6, -3)", math_int@mod_floor(0 - 6, 0 - 3), 0);
+    c5: boolean <- gives("mod_floor(12, 18)", math_int@mod_floor(12, 18), 12);
+    c6: boolean <- gives("mod_floor(-12, 18)", math_int@mod_floor(0 - 12, 18), 6);
+    c7: boolean <- gives("mod_floor(4, 6)", math_int@mod_floor(4, 6), 4);
+    c8: boolean <- gives("mod_floor(21, 14)", math_int@mod_floor(21, 14), 7);
+    c9: boolean <- gives("mod_floor(-8204742, 319787)", math_int@mod_floor(0 - 8204742, 319787), 109720);
+    c10: boolean <- gives("mod_floor(-6797718, 14115888)", math_int@mod_floor(0 - 6797718, 14115888), 7318170);
+    c11: boolean <- gives("mod_floor(-267825, 3195644)", math_int@mod_floor(0 - 267825, 3195644), 2927819);
+    c12: boolean <- gives("mod_floor(157708305, -197882173)", math_int@mod_floor(157708305, 0 - 197882173), 0 - 40173868);
+    c13: boolean <- gives("mod_floor(59721519324842, 7887229264963906)", math_int@mod_floor(59721519324842, 7887229264963906), 59721519324842);
+    c14: boolean <- gives("mod_floor(352230549, 191045649)", math_int@mod_floor(352230549, 191045649), 161184900);
+    c15: boolean <- gives("mod_floor(-22788908, 7144494969)", math_int@mod_floor(0 - 22788908, 7144494969), 7121706061);
+    c16: boolean <- gives("mod_floor(645367750, 749132210)", math_int@mod_floor(645367750, 749132210), 645367750);
+    c17: boolean <- gives("mod_floor(-16632503234541, -8721613218846)", math_int@mod_floor(0 - 16632503234541, 0 - 8721613218846), 0 - 7910890015695);
+    c18: boolean <- gives("mod_floor(-74321622, 81423658)", math_int@mod_floor(0 - 74321622, 81423658), 7102036);
+    c19: boolean <- gives("mod_floor(10953085207055, 142704)", math_int@mod_floor(10953085207055, 142704), 86351);
+    c20: boolean <- gives("mod_floor(-100401732, 177978843)", math_int@mod_floor(0 - 100401732, 177978843), 77577111);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12 and c13 and c14 and c15 and c16 and c17 and c18 and c19 and c20
+}
+
+fn test_mod_floor_4() -> boolean {
+    c1: boolean <- gives("mod_floor(932964029528, 1418626864858109976)", math_int@mod_floor(932964029528, 1418626864858109976), 932964029528);
+    c2: boolean <- gives("mod_floor(186497920, 459886336)", math_int@mod_floor(186497920, 459886336), 186497920);
+    c3: boolean <- gives("mod_floor(2897, 214390869101)", math_int@mod_floor(2897, 214390869101), 2897);
+    c4: boolean <- gives("mod_floor(-86454840, 200776600)", math_int@mod_floor(0 - 86454840, 200776600), 114321760);
+    c5: boolean <- gives("mod_floor(-6414777297, 3925754657840917477)", math_int@mod_floor(0 - 6414777297, 3925754657840917477), 3925754651426140180);
+    c6: boolean <- gives("mod_floor(-20994609, -48306180)", math_int@mod_floor(0 - 20994609, 0 - 48306180), 0 - 20994609);
+    c7: boolean <- gives("mod_floor(-34213996125, -308)", math_int@mod_floor(0 - 34213996125, 0 - 308), 0 - 1);
+    c8: boolean <- gives("mod_floor(-523931208, 636299601)", math_int@mod_floor(0 - 523931208, 636299601), 112368393);
+    c9: boolean <- gives("mod_floor(887039508124, 462317635)", math_int@mod_floor(887039508124, 462317635), 314284194);
+    c10: boolean <- gives("mod_floor(-380817804, -309312846)", math_int@mod_floor(0 - 380817804, 0 - 309312846), 0 - 71504958);
+    c11: boolean <- gives("mod_floor(-4925651327297452873, 17639625)", math_int@mod_floor(0 - 4925651327297452873, 17639625), 12744377);
+    c12: boolean <- gives("mod_floor(-189149050, -579430150)", math_int@mod_floor(0 - 189149050, 0 - 579430150), 0 - 189149050);
+    c1 and c2 and c3 and c4 and c5 and c6 and c7 and c8 and c9 and c10
+        and c11 and c12
+}
+
+fn main() -> atom {
+    g1: boolean <- test_min_1();
+    g2: boolean <- test_min_2();
+    g3: boolean <- test_min_3();
+    g4: boolean <- test_min_4();
+    g5: boolean <- test_max_1();
+    g6: boolean <- test_max_2();
+    g7: boolean <- test_max_3();
+    g8: boolean <- test_max_4();
+    g9: boolean <- test_abs_1();
+    g10: boolean <- test_abs_2();
+    g11: boolean <- test_sign_1();
+    g12: boolean <- test_sign_2();
+    g13: boolean <- test_clamp_1();
+    g14: boolean <- test_clamp_2();
+    g15: boolean <- test_is_even_1();
+    g16: boolean <- test_is_even_2();
+    g17: boolean <- test_is_odd_1();
+    g18: boolean <- test_is_odd_2();
+    g19: boolean <- test_gcd_1();
+    g20: boolean <- test_gcd_2();
+    g21: boolean <- test_gcd_3();
+    g22: boolean <- test_gcd_4();
+    g23: boolean <- test_gcd_5();
+    g24: boolean <- test_lcm_1();
+    g25: boolean <- test_lcm_2();
+    g26: boolean <- test_lcm_3();
+    g27: boolean <- test_lcm_4();
+    g28: boolean <- test_lcm_5();
+    g29: boolean <- test_checked_abs_1();
+    g30: boolean <- test_checked_abs_2();
+    g31: boolean <- test_checked_neg_1();
+    g32: boolean <- test_checked_neg_2();
+    g33: boolean <- test_checked_add_1();
+    g34: boolean <- test_checked_add_2();
+    g35: boolean <- test_checked_add_3();
+    g36: boolean <- test_checked_add_4();
+    g37: boolean <- test_checked_sub_1();
+    g38: boolean <- test_checked_sub_2();
+    g39: boolean <- test_checked_sub_3();
+    g40: boolean <- test_checked_sub_4();
+    g41: boolean <- test_checked_mul_1();
+    g42: boolean <- test_checked_mul_2();
+    g43: boolean <- test_checked_mul_3();
+    g44: boolean <- test_checked_mul_4();
+    g45: boolean <- test_checked_mul_5();
+    g46: boolean <- test_pow_1();
+    g47: boolean <- test_pow_2();
+    g48: boolean <- test_pow_3();
+    g49: boolean <- test_pow_4();
+    g50: boolean <- test_pow_5();
+    g51: boolean <- test_pow_6();
+    g52: boolean <- test_pow_7();
+    g53: boolean <- test_pow_8();
+    g54: boolean <- test_pow_9();
+    g55: boolean <- test_pow_10();
+    g56: boolean <- test_pow_11();
+    g57: boolean <- test_isqrt_1();
+    g58: boolean <- test_isqrt_2();
+    g59: boolean <- test_isqrt_3();
+    g60: boolean <- test_isqrt_4();
+    g61: boolean <- test_isqrt_5();
+    g62: boolean <- test_div_floor_1();
+    g63: boolean <- test_div_floor_2();
+    g64: boolean <- test_div_floor_3();
+    g65: boolean <- test_div_floor_4();
+    g66: boolean <- test_mod_floor_1();
+    g67: boolean <- test_mod_floor_2();
+    g68: boolean <- test_mod_floor_3();
+    g69: boolean <- test_mod_floor_4();
+    all: boolean <- g1 and g2 and g3 and g4 and g5 and g6 and g7 and g8 and g9 and g10
+        and g11 and g12 and g13 and g14 and g15 and g16 and g17 and g18 and g19 and g20
+        and g21 and g22 and g23 and g24 and g25 and g26 and g27 and g28 and g29 and g30
+        and g31 and g32 and g33 and g34 and g35 and g36 and g37 and g38 and g39 and g40
+        and g41 and g42 and g43 and g44 and g45 and g46 and g47 and g48 and g49 and g50
+        and g51 and g52 and g53 and g54 and g55 and g56 and g57 and g58 and g59 and g60
+        and g61 and g62 and g63 and g64 and g65 and g66 and g67 and g68 and g69;
+    case all of {
+        true -> :ok;
+        false -> :fail
+    }
+}
