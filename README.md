@@ -43,8 +43,9 @@ silica install ../../dist/extension-math.zip
 silica run .
 ```
 
-Every merge into `main` that passes the tests is released by the
-[Build and release](.github/workflows/release.yml) workflow.
+Every merge into `main` is released by the [Build and release](.github/workflows/release.yml)
+workflow. The same workflow lints and tests each pull request on every platform, so a merge is not
+tested again: it is packaged and released.
 
 ## License
 
