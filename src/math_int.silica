@@ -1,0 +1,264 @@
+// math_int: pure int64 helpers.
+//
+// Every function here is pure: no effects, no allocation, at most a few dozen steps.
+// A function that can fail returns (boolean, int64): (true, result), or (false, 0) when the
+// result does not exist or does not fit in an int64. It never wraps silently. The exceptions
+// are abs/1 and gcd/2, which return plain values; their comments state the one case that wraps.
+//
+// INT64_MIN is -9223372036854775808 (-2^63); INT64_MAX is 9223372036854775807 (2^63 - 1).
+
+export min/2;
+export max/2;
+export abs/1;
+export sign/1;
+export clamp/3;
+export is_even/1;
+export is_odd/1;
+export gcd/2;
+export lcm/2;
+export checked_abs/1;
+export checked_neg/1;
+export checked_add/2;
+export checked_sub/2;
+export checked_mul/2;
+export pow/2;
+export isqrt/1;
+export div_floor/2;
+export mod_floor/2;
+
+fn int64_min() -> int64 {
+    0 - 9223372036854775807 - 1
+}
+
+// The value of a refused builtin result is unspecified; make it 0.
+fn or_refused(ok: boolean, n: int64) -> (boolean, int64) {
+    case ok of {
+        true -> (true, n);
+        false -> (false, 0)
+    }
+}
+
+// The smaller of a and b.
+fn min(a: int64, b: int64) -> int64 {
+    case b < a of {
+        true -> b;
+        false -> a
+    }
+}
+
+// The larger of a and b.
+fn max(a: int64, b: int64) -> int64 {
+    case b > a of {
+        true -> b;
+        false -> a
+    }
+}
+
+// The absolute value of x. abs(INT64_MIN) is INT64_MIN, because 2^63 does not fit;
+// use checked_abs to detect that.
+fn abs(x: int64) -> int64 {
+    case x < 0 of {
+        true -> 0 - x;
+        false -> x
+    }
+}
+
+// -1 when x is negative, 0 when x is 0, 1 when x is positive.
+fn sign(x: int64) -> int64 {
+    case x < 0 of {
+        true -> 0 - 1;
+        false -> case x > 0 of {
+            true -> 1;
+            false -> 0
+        }
+    }
+}
+
+// x, limited to the range lo..hi (both ends included). When lo > hi the result is lo.
+fn clamp(x: int64, lo: int64, hi: int64) -> int64 {
+    max(min(x, hi), lo)
+}
+
+// true when x is divisible by 2. Correct for negative numbers; 0 is even.
+fn is_even(x: int64) -> boolean {
+    (x % 2) == 0
+}
+
+// true when x is not divisible by 2. Correct for negative numbers.
+fn is_odd(x: int64) -> boolean {
+    not ((x % 2) == 0)
+}
+
+// Euclid's algorithm. A remainder takes the sign of the dividend, so INT64_MIN makes some
+// values negative; the caller takes the absolute value at the end.
+fn gcd_go(a: int64, b: int64) -> int64 {
+    case b == 0 of {
+        true -> a;
+        false -> gcd_go(b, a % b)
+    }
+}
+
+// The greatest common divisor of a and b, never negative. gcd(0, 0) is 0 and gcd(x, 0) is abs(x).
+// The one exception: when the answer is 2^63, which does not fit, the result is INT64_MIN. That
+// takes both arguments INT64_MIN, or one INT64_MIN and the other 0.
+fn gcd(a: int64, b: int64) -> int64 {
+    abs(gcd_go(abs(a), abs(b)))
+}
+
+// The least common multiple of a and b, never negative; 0 when either is 0.
+// (false, 0) when it does not fit, which includes every nonzero multiple of INT64_MIN.
+fn lcm(a: int64, b: int64) -> (boolean, int64) {
+    case a == 0 or b == 0 of {
+        true -> (true, 0);
+        false -> case a == int64_min() or b == int64_min() of {
+            true -> (false, 0);
+            false -> checked_mul(abs(a) / gcd(a, b), abs(b))
+        }
+    }
+}
+
+// The absolute value of x. (false, 0) for INT64_MIN.
+fn checked_abs(x: int64) -> (boolean, int64) {
+    case x == int64_min() of {
+        true -> (false, 0);
+        false -> (true, abs(x))
+    }
+}
+
+// 0 - x. (false, 0) for INT64_MIN.
+fn checked_neg(x: int64) -> (boolean, int64) {
+    case x == int64_min() of {
+        true -> (false, 0);
+        false -> (true, 0 - x)
+    }
+}
+
+// a + b. (false, 0) when the sum does not fit.
+fn checked_add(a: int64, b: int64) -> (boolean, int64) {
+    pair: (boolean, int64) <- checked_int64_add(a, b);
+    (ok: boolean, n: int64) <- pair;
+    or_refused(ok, n)
+}
+
+// a - b. (false, 0) when the difference does not fit.
+fn checked_sub(a: int64, b: int64) -> (boolean, int64) {
+    // The subtraction wraps. It overflowed when a and b have different signs and the
+    // difference does not have a's sign.
+    d: int64 <- a - b;
+    too_big: boolean <- (a >= 0) and (b < 0) and (d < 0);
+    too_small: boolean <- (a < 0) and (b >= 0) and (d >= 0);
+    or_refused(not (too_big or too_small), d)
+}
+
+// a * b. (false, 0) when the product does not fit.
+fn checked_mul(a: int64, b: int64) -> (boolean, int64) {
+    // Compiler 999887's checked_int64_mul wrongly accepts -1 * INT64_MIN (in that order).
+    case a == 0 - 1 of {
+        true -> checked_neg(b);
+        false -> {
+            pair: (boolean, int64) <- checked_int64_mul(a, b);
+            (ok: boolean, n: int64) <- pair;
+            or_refused(ok, n)
+        }
+    }
+}
+
+// acc * base^n, for n >= 1. It squares only while more factors remain, so a squaring that
+// overflows means that the result overflows too.
+fn pow_go(base: int64, n: int64, acc: int64) -> (boolean, int64) {
+    case is_odd(n) of {
+        true -> {
+            (ok: boolean, next: int64) <- checked_mul(acc, base);
+            case ok of {
+                true -> pow_square(base, n / 2, next);
+                false -> (false, 0)
+            }
+        };
+        false -> pow_square(base, n / 2, acc)
+    }
+}
+
+// acc * (base * base)^n, for n >= 0.
+fn pow_square(base: int64, n: int64, acc: int64) -> (boolean, int64) {
+    case n == 0 of {
+        true -> (true, acc);
+        false -> {
+            (ok: boolean, squared: int64) <- checked_mul(base, base);
+            case ok of {
+                true -> pow_go(squared, n, acc);
+                false -> (false, 0)
+            }
+        }
+    }
+}
+
+// base to the power n. pow(x, 0) is 1 for every x, 0 included.
+// (false, 0) when n is negative, or when the result does not fit.
+fn pow(base: int64, n: int64) -> (boolean, int64) {
+    case n < 0 of {
+        true -> (false, 0);
+        false -> case n == 0 of {
+            true -> (true, 1);
+            false -> pow_go(base, n, 1)
+        }
+    }
+}
+
+// Binary search: lo * lo <= x, and the answer is in lo..hi.
+fn isqrt_go(x: int64, lo: int64, hi: int64) -> int64 {
+    case lo >= hi of {
+        true -> lo;
+        false -> {
+            mid: int64 <- (lo + hi + 1) / 2;
+            case mid * mid <= x of {
+                true -> isqrt_go(x, mid, hi);
+                false -> isqrt_go(x, lo, mid - 1)
+            }
+        }
+    }
+}
+
+// The square root of x, rounded down; exact for every x up to INT64_MAX.
+// (false, 0) when x is negative.
+fn isqrt(x: int64) -> (boolean, int64) {
+    case x < 0 of {
+        true -> (false, 0);
+        // 3037000499 is isqrt(INT64_MAX), so mid * mid never overflows.
+        false -> (true, isqrt_go(x, 0, 3037000499))
+    }
+}
+
+// a / b, rounded down (toward negative infinity): div_floor(-7, 2) is -4.
+// (false, 0) when b is 0, and for div_floor(INT64_MIN, -1), whose result does not fit.
+fn div_floor(a: int64, b: int64) -> (boolean, int64) {
+    case b == 0 or (a == int64_min() and b == 0 - 1) of {
+        true -> (false, 0);
+        false -> {
+            q: int64 <- a / b;
+            r: int64 <- a % b;
+            case (r < 0 and b > 0) or (r > 0 and b < 0) of {
+                true -> (true, q - 1);
+                false -> (true, q)
+            }
+        }
+    }
+}
+
+// The remainder of div_floor: a - b * div_floor(a, b). It is 0 or has the sign of b:
+// mod_floor(-7, 2) is 1 and mod_floor(7, -2) is -1. mod_floor(INT64_MIN, -1) is (true, 0).
+// (false, 0) when b is 0.
+fn mod_floor(a: int64, b: int64) -> (boolean, int64) {
+    case b == 0 of {
+        true -> (false, 0);
+        false -> case b == 0 - 1 of {
+            true -> (true, 0);
+            false -> {
+                r: int64 <- a % b;
+                case (r < 0 and b > 0) or (r > 0 and b < 0) of {
+                    true -> (true, r + b);
+                    false -> (true, r)
+                }
+            }
+        }
+    }
+}

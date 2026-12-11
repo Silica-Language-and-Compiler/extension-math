@@ -1,0 +1,253 @@
+// math_convert: int64 <-> float64 conversion and float rounding.
+//
+// Everything is computed on the IEEE 754 bit pattern with int64 arithmetic, so every result is
+// exact and no float arithmetic is done at all. Every function is pure: no effects, no allocation.
+// The *_int64 functions fail soft: (false, 0) means NaN, an infinity, or a result outside int64.
+
+export float64_of_int64/1;
+export trunc_int64/1;
+export floor_int64/1;
+export ceil_int64/1;
+export round_int64/1;
+export round_even_int64/1;
+export trunc/1;
+export floor/1;
+export ceil/1;
+export round/1;
+export round_even/1;
+
+// 2^52: the weight of the lowest exponent bit in the bit pattern.
+fn exponent_unit() -> int64 { 4503599627370496 }
+
+// The bit pattern of 1.0.
+fn one_bits() -> int64 { 4607182418800017408 }
+
+// The bit pattern of 0.5.
+fn half_bits() -> int64 { 4602678819172646912 }
+
+// The bit pattern of 2^63.
+fn two_63_bits() -> int64 { 4890909195324358656 }
+
+// 2^k, for k in 0..62.
+fn pow2(k: int64) -> int64 {
+    one: uint64 <- 1;
+    p: uint64 <- one shl k;
+    to_int64(p)
+}
+
+// The bit pattern without its sign bit.
+fn magnitude(b: int64) -> int64 {
+    case b < 0 of {
+        true -> b + 9223372036854775807 + 1;
+        false -> b
+    }
+}
+
+// Magnitude m (>= 0) with the sign bit set when neg.
+fn with_sign(neg: boolean, m: int64) -> int64 {
+    case neg of {
+        true -> m - 9223372036854775807 - 1;
+        false -> m
+    }
+}
+
+// The unbiased exponent of magnitude m: negative below 1.0, 1024 for NaN and the infinities.
+fn exponent(m: int64) -> int64 {
+    (m / exponent_unit()) - 1023
+}
+
+// ---- rounding ----
+
+// Rounding modes.
+fn to_zero() -> int64 { 0 }
+fn to_floor() -> int64 { 1 }
+fn to_ceil() -> int64 { 2 }
+fn half_away() -> int64 { 3 }
+fn half_even() -> int64 { 4 }
+
+// Whether a magnitude grows to the next integer. rest is the part to drop, half is what rest is
+// when exactly half would be dropped, and odd tells whether the integer part is odd.
+fn rounds_up(mode: int64, neg: boolean, rest: int64, half: int64, odd: boolean) -> boolean {
+    case mode of {
+        1 -> neg and (rest > 0);
+        2 -> (not neg) and (rest > 0);
+        3 -> rest >= half;
+        4 -> (rest > half) or ((rest == half) and odd);
+        _: int64 -> false
+    }
+}
+
+// A magnitude below 1.0: the result is 0 or 1.
+fn round_small(m: int64, neg: boolean, mode: int64) -> int64 {
+    case rounds_up(mode, neg, m, half_bits(), false) of {
+        true -> one_bits();
+        false -> 0
+    }
+}
+
+// A magnitude in 1.0 .. 2^52. In the pattern, whole is what 1 adds; adding it carries into the
+// exponent by itself. (m / whole) is odd exactly when the integer part is: for 1.0 .. 2.0 its
+// lowest bit is that of the biased exponent 1023.
+fn round_mid(m: int64, neg: boolean, mode: int64, whole: int64) -> int64 {
+    rest: int64 <- m % whole;
+    case rounds_up(mode, neg, rest, whole / 2, ((m / whole) % 2) == 1) of {
+        true -> m - rest + whole;
+        false -> m - rest
+    }
+}
+
+fn round_magnitude(m: int64, neg: boolean, mode: int64) -> int64 {
+    e: int64 <- exponent(m);
+    case e >= 52 of {
+        true -> m;
+        false -> case e < 0 of {
+            true -> round_small(m, neg, mode);
+            false -> round_mid(m, neg, mode, pow2(52 - e))
+        }
+    }
+}
+
+// Pattern in, pattern out. NaN, the infinities and integral values come back unchanged.
+fn round_bits(b: int64, mode: int64) -> int64 {
+    with_sign(b < 0, round_magnitude(magnitude(b), b < 0, mode))
+}
+
+// x rounded toward zero.
+fn trunc(x: float64) -> float64 {
+    float64_of_bits(round_bits(float64_bits(x), to_zero()))
+}
+
+// The largest integral value <= x.
+fn floor(x: float64) -> float64 {
+    float64_of_bits(round_bits(float64_bits(x), to_floor()))
+}
+
+// The smallest integral value >= x.
+fn ceil(x: float64) -> float64 {
+    float64_of_bits(round_bits(float64_bits(x), to_ceil()))
+}
+
+// x rounded to nearest, halves away from zero.
+fn round(x: float64) -> float64 {
+    float64_of_bits(round_bits(float64_bits(x), half_away()))
+}
+
+// x rounded to nearest, halves to the even neighbour.
+fn round_even(x: float64) -> float64 {
+    float64_of_bits(round_bits(float64_bits(x), half_even()))
+}
+
+// ---- float64 -> int64 ----
+
+fn negate_if(neg: boolean, n: int64) -> int64 {
+    case neg of {
+        true -> 0 - n;
+        false -> n
+    }
+}
+
+// The value of an integral magnitude below 2^63.
+fn integral_value(m: int64, e: int64) -> int64 {
+    case e < 0 of {
+        true -> 0;
+        false -> case e <= 52 of {
+            true -> (exponent_unit() + (m % exponent_unit())) / pow2(52 - e);
+            false -> (exponent_unit() + (m % exponent_unit())) * pow2(e - 52)
+        }
+    }
+}
+
+// The pattern of an integral value, as an int64.
+fn int64_of_integral(b: int64) -> (boolean, int64) {
+    m: int64 <- magnitude(b);
+    e: int64 <- exponent(m);
+    case e < 63 of {
+        true -> (true, negate_if(b < 0, integral_value(m, e)));
+        false -> case (b < 0) and (m == two_63_bits()) of {
+            true -> (true, 0 - 9223372036854775807 - 1);
+            false -> (false, 0)
+        }
+    }
+}
+
+// x rounded toward zero.
+fn trunc_int64(x: float64) -> (boolean, int64) {
+    int64_of_integral(round_bits(float64_bits(x), to_zero()))
+}
+
+// The largest int64 <= x.
+fn floor_int64(x: float64) -> (boolean, int64) {
+    int64_of_integral(round_bits(float64_bits(x), to_floor()))
+}
+
+// The smallest int64 >= x.
+fn ceil_int64(x: float64) -> (boolean, int64) {
+    int64_of_integral(round_bits(float64_bits(x), to_ceil()))
+}
+
+// x rounded to nearest, halves away from zero.
+fn round_int64(x: float64) -> (boolean, int64) {
+    int64_of_integral(round_bits(float64_bits(x), half_away()))
+}
+
+// x rounded to nearest, halves to the even neighbour.
+fn round_even_int64(x: float64) -> (boolean, int64) {
+    int64_of_integral(round_bits(float64_bits(x), half_even()))
+}
+
+// ---- int64 -> float64 ----
+
+// The position of the highest set bit of a (a > 0), found by halving the step: start with
+// step 32 and acc 0.
+fn high_bit(a: int64, step: int64, acc: int64) -> int64 {
+    case step == 0 of {
+        true -> acc;
+        false -> case a >= pow2(step) of {
+            true -> high_bit(a / pow2(step), step / 2, acc + step);
+            false -> high_bit(a, step / 2, acc)
+        }
+    }
+}
+
+// a / whole, to nearest, ties to even.
+fn div_nearest(a: int64, whole: int64) -> int64 {
+    q: int64 <- a / whole;
+    case rounds_up(half_even(), false, a % whole, whole / 2, (q % 2) == 1) of {
+        true -> q + 1;
+        false -> q
+    }
+}
+
+// The pattern for significand s (2^52 .. 2^53, its hidden bit included) and exponent e. When
+// rounding made s exactly 2^53 the addition carries into the exponent, which is the right value.
+fn pack(s: int64, e: int64) -> int64 {
+    (e + 1022) * exponent_unit() + s
+}
+
+// a > 0, e its highest set bit.
+fn bits_of_positive(a: int64, e: int64) -> int64 {
+    case e <= 52 of {
+        true -> pack(a * pow2(52 - e), e);
+        false -> pack(div_nearest(a, pow2(e - 52)), e)
+    }
+}
+
+fn bits_of_int64(n: int64) -> int64 {
+    case n == 0 of {
+        true -> 0;
+        false -> case n == (0 - 9223372036854775807 - 1) of {
+            true -> with_sign(true, two_63_bits());
+            false -> with_sign(n < 0, bits_of_positive(magnitude_of(n), high_bit(magnitude_of(n), 32, 0)))
+        }
+    }
+}
+
+// |n|, for n above the smallest int64.
+fn magnitude_of(n: int64) -> int64 {
+    negate_if(n < 0, n)
+}
+
+// n as a float64, to nearest, ties to even. 0 gives +0.0.
+fn float64_of_int64(n: int64) -> float64 {
+    float64_of_bits(bits_of_int64(n))
+}

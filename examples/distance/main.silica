@@ -1,0 +1,44 @@
+// A program that uses this extension the way its users will: installed with `silica install`
+// into ./ext/math/ next to this file. CI runs it against the release zip it has just built, so
+// a zip that is missing a module, or exports the wrong arity, fails the build.
+//
+//   tools/package.sh
+//   cd examples/distance
+//   silica install ../../dist/extension-math.zip
+//   silica run .
+//
+// It measures the distance between two points on an integer grid, then rounds it to an integer.
+
+use math_int;
+use math_convert;
+use math_float;
+
+// The straight-line distance across dx columns and dy rows.
+fn distance(dx: int64, dy: int64) -> float64 {
+    math_float@hypot(math_convert@float64_of_int64(dx), math_convert@float64_of_int64(dy))
+}
+
+// The distance rounded to an integer, or -1 when it does not fit in an int64.
+fn whole(d: float64) -> int64 {
+    (ok: boolean, n: int64) <- math_convert@round_int64(d);
+    case ok of {
+        true -> n;
+        false -> 0 - 1
+    }
+}
+
+fn main() -> atom {
+    sequence proc[device_io]
+        _: atom <- print("distance(30, 40) = ");
+        _: atom <- print_int64(whole(distance(30, 40)));
+        _: atom <- println("");
+        _: atom <- print("distance(1, 1) squared, rounded = ");
+        _: atom <- print_int64(whole(distance(1, 1) * distance(1, 1)));
+        _: atom <- println("");
+        _: atom <- print("gcd(84, 36) = ");
+        _: atom <- print_int64(math_int@gcd(84, 36));
+        _: atom <- println("")
+    produces
+        pure :ok
+    end
+}
